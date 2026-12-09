@@ -233,3 +233,37 @@ test('project lanes identify a repository across subdirectories and separate unr
     assert.notEqual(await projectLane(r), await projectLane(dir));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('detectTestCommand: npm dışında pytest, Cargo, Go, .NET, Gradle ve Maven projelerini tanır', async () => {
+  const { detectTestCommand } = await import('../src/gitwork.js');
+  const make = async (files) => {
+    const dir = await mkdtemp(join(tmpdir(), 'dt-'));
+    for (const [name, body] of Object.entries(files)) await writeFile(join(dir, name), body);
+    return dir;
+  };
+  const tool = async (files) => (await detectTestCommand(await make(files)))?.tool ?? null;
+  assert.equal(await tool({}), null);
+  assert.equal(await tool({ 'package.json': JSON.stringify({ scripts: { test: 'echo "Error: no test specified" && exit 1' } }) }), null);
+  assert.equal(await tool({ 'package.json': JSON.stringify({ scripts: { test: 'node --test' } }), 'Cargo.toml': '' }), 'npm test', 'npm önce gelir');
+  assert.equal(await tool({ 'pyproject.toml': '[tool.pytest.ini_options]\n' }), 'pytest');
+  assert.equal(await tool({ 'pyproject.toml': '[project]\nname = "x"\n' }), null, 'pytest ayarı olmayan pyproject');
+  assert.equal(await tool({ 'setup.cfg': '[tool:pytest]\n' }), 'pytest');
+  assert.equal(await tool({ 'conftest.py': '' }), 'pytest');
+  assert.equal(await tool({ 'Cargo.toml': '[package]\n' }), 'cargo test');
+  assert.equal(await tool({ 'go.mod': 'module x\n' }), 'go test');
+  assert.equal(await tool({ 'App.csproj': '<Project/>' }), 'dotnet test');
+  assert.equal(await tool({ [process.platform === 'win32' ? 'gradlew.bat' : 'gradlew']: '' }), 'gradle test');
+  assert.equal(await tool({ 'pom.xml': '<project/>' }), 'mvn test');
+  const npm = await detectTestCommand(await make({ 'package.json': JSON.stringify({ scripts: { test: 'x' }, dependencies: { a: '1' } }) }));
+  assert.deepEqual(npm.install.args.slice(0, 1), ['install'], 'node_modules yoksa önce kurulum');
+});
+
+test('runProjectTests: npm dışı araç da çalışır ve hangi araç olduğu döner', async () => {
+  const { runProjectTests } = await import('../src/gitwork.js');
+  const dir = await mkdtemp(join(tmpdir(), 'rtp-'));
+  await writeFile(join(dir, 'pytest.ini'), '[pytest]\n');
+  const r = await runProjectTests(dir, { timeoutMs: 60_000 });
+  assert.equal(r.ran, true);
+  assert.equal(r.tool, 'pytest');
+  assert.equal(typeof r.ok, 'boolean', 'python/pytest kurulu olmasa da sonuç döner');
+});

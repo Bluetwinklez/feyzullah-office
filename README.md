@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.0, run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.2, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -182,7 +182,7 @@ Uncommitted changes in your original working directory are not part of the new w
 
 Merge checks reject tracked, uncommitted changes. If a merge conflicts, Ofis attempts to abort it and reports the conflict for manual resolution.
 
-After a merge, automatic verification currently supports projects with a usable `package.json` test script. It runs `npm test` and may first install missing dependencies. Other test frameworks are not automatically detected by this path. A failing post-merge test is reported; it does not automatically undo the merge.
+After a merge, Ofis runs the project's tests in the original repository. It detects, in this order: an npm `test` script (installing missing dependencies first), pytest (`pytest.ini`, `conftest.py`, or pytest settings in `pyproject.toml`, `setup.cfg`, or `tox.ini`), Cargo, Go modules, .NET (`*.sln`, `*.csproj`), the Gradle wrapper, and Maven. The task card shows which tool ran. The tool itself must be installed and on PATH. A failing post-merge test is reported; it does not automatically undo the merge.
 
 Old worktrees are eligible for cleanup after seven days, while active tasks are excluded. Cleanup removes a worktree only after saving succeeds and retains its branch. Failed saves leave pending files in place. Retained branches remain available for diff, merge, or discard after the worktree is removed. Keep normal project backups; cleanup is not a backup mechanism.
 
@@ -361,7 +361,7 @@ To reset state, move the data directory to a backup location while Ofis is close
 | Task completed without a review | Check whether review was disabled, the Claude usage guard was active, or a checker was unavailable |
 | No Git branch on the card | Check the branch setting, repository HEAD, and worktree preparation; the task may be running in its assigned directory |
 | Merge fails | Commit tracked local changes first; resolve branch conflicts manually and synchronize the board |
-| Post-merge tests did not run | Automatic detection currently requires a usable npm test script |
+| Post-merge tests did not run | The card says "test komutu bulunamadı" when no supported project file was found; otherwise check that the test tool is on PATH |
 | Scheduled task did not start | Keep Ofis running and check local time and tracked limit conditions |
 | REA tools are unavailable | Configure and authorize the MCP integration in the relevant CLI separately |
 | Characters look simpler than the screenshots | The optional MetroCity pack is not distributed; the app can draw fallback characters |

@@ -395,8 +395,8 @@ function renderBoard() {
     }
     if (t.merged) c.append(el('div', 'dim', t.reverted ? '↶ birleştirme geri alındı' : `✓ dal birleştirildi${t.mergeCommit ? ` (${t.mergeCommit})` : ''}`));
     if (t.merged && t.postTest) {
-      const bad = t.postTest === 'BAŞARISIZ';
-      c.append(el('div', `ptest ${bad ? 'bad' : t.postTest === 'geçti' ? 'ok' : ''}`, `🧪 Birleştirme sonrası test: ${t.postTest}`));
+      const bad = t.postTest.startsWith('BAŞARISIZ');
+      c.append(el('div', `ptest ${bad ? 'bad' : t.postTest.startsWith('geçti') ? 'ok' : ''}`, `🧪 Birleştirme sonrası test: ${t.postTest}`));
       if (bad && t.postTestTail) c.append(el('pre', 'stat', t.postTestTail));
     }
     if (t.merged && t.mergeCommit && !t.reverted) { const rv = el('button', 'deny', '↶ Birleştirmeyi geri al'); rv.title = 'Yeni bir geri alma (revert) commit\'i atar; geçmiş silinmez'; rv.onclick = () => act('revert', 'Birleştirme geri alındı'); btns.append(rv); }

@@ -421,7 +421,7 @@ app.whenReady().then(async () => {
         if (r.cleanupError) notify({ title: 'Dal birleştirildi, temizlik tamamlanamadı', body: r.cleanupError });
         // Birleştirme sonrası asıl depoda testler: kırılırsa uyarı + "geri al" düğmesi.
         runProjectTests(card.repo).then((t) => {
-          const text = !t.ran ? 'test betiği yok' : t.ok ? 'geçti' : 'BAŞARISIZ';
+          const text = !t.ran ? 'test komutu bulunamadı' : `${t.ok ? 'geçti' : 'BAŞARISIZ'} (${t.tool})`;
           for (const x of sameBranch()) admin.annotate(x.id, { postTest: text, postTestTail: t.tail ?? null });
           if (t.ran && !t.ok) notify({ title: 'Birleştirme sonrası testler kırıldı', body: `${card.branch}: geri almak için panoda "Birleştirmeyi geri al"`, speak: 'Birleştirmeden sonra testler kırıldı.' });
         }).catch(() => {});

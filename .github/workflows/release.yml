@@ -58,6 +58,20 @@ jobs:
       - run: npm test
       - name: Build the MSI
         run: npm run dist
+      - name: Write the three-part version Lantern compares
+        shell: pwsh
+        run: |
+          # electron-builder writes ProductVersion as X.Y.Z.0; Lantern requires the release version exactly.
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $msi = Resolve-Path "dist/feyzullah-ofis-$version-windows-x64.msi"
+          $installer = New-Object -ComObject WindowsInstaller.Installer
+          $db = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($msi.Path, 1))
+          $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("UPDATE Property SET Value='$version' WHERE Property='ProductVersion'"))
+          $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+          $null = $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
+          $null = $db.GetType().InvokeMember('Commit', 'InvokeMethod', $null, $db, $null)
+          [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
+          [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)
       - name: Check the MSI identity
         shell: pwsh
         run: |
@@ -67,7 +81,7 @@ jobs:
           $db = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($msi.Path, 0))
           function Get-Prop($name) {
             $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("SELECT Value FROM Property WHERE Property='$name'"))
-            $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+            $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
             $row = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
             $row.GetType().InvokeMember('StringData', 'GetProperty', $null, $row, 1)
           }

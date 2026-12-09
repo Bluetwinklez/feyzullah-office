@@ -267,3 +267,33 @@ test('runProjectTests: npm dışı araç da çalışır ve hangi araç olduğu d
   assert.equal(r.tool, 'pytest');
   assert.equal(typeof r.ok, 'boolean', 'python/pytest kurulu olmasa da sonuç döner');
 });
+
+test('openPullRequest: bekleyen işi kaydeder, dalı iter, gh ile PR açar; açık PR varsa onu döner', async () => {
+  const { openPullRequest, prBody } = await import('../src/gitwork.js');
+  const { dir, r, wtRoot } = await repo();
+  const origin = join(dir, 'origin.git');
+  await git(['init', '-q', '--bare', origin], dir);
+  assert.match((await openPullRequest({ repo: r, branch: 'ofis/yok' })).error, /uzak deposu yok/);
+  await git(['remote', 'add', 'origin', origin], r);
+  const p = await prepareWorktree(r, 'pr1', wtRoot);
+  const calls = [];
+  const fakeGh = (open) => async (args) => {
+    calls.push(args);
+    if (args[1] === 'view') return open ? { ok: true, out: 'https://github.com/s/d/pull/7' } : { ok: false, out: '', err: 'no pull requests found' };
+    return { ok: true, out: 'https://github.com/s/d/pull/8\n' };
+  };
+  assert.match((await openPullRequest({ ...p, title: 'boş' }, { ghImpl: fakeGh(false) })).error, /yeni commit yok/);
+  await writeFile(join(p.cwd, 'yeni.txt'), 'x\n'); // uzman commit etmedi
+  const made = await openPullRequest({ ...p, title: 'yeni dosya', body: prBody([{ title: 'a | b', name: 'Uzman', status: 'done', command: 'yap' }]) }, { ghImpl: fakeGh(false) });
+  assert.deepEqual(made, { ok: true, url: 'https://github.com/s/d/pull/8' });
+  assert.ok((await git(['rev-parse', '--verify', 'refs/heads/ofis/pr1'], origin)).ok, 'dal uzak depoya itildi');
+  const create = calls.find((a) => a[1] === 'create');
+  assert.deepEqual(create.slice(0, 6), ['pr', 'create', '--head', 'ofis/pr1', '--base', 'main']);
+  assert.match(create[create.indexOf('--body') + 1], /a \\| b/);
+  assert.equal((await git(['status', '--porcelain'], r)).out, '', 'kullanıcının kopyasına dokunulmadı');
+  const again = await openPullRequest({ ...p, title: 'yeni dosya' }, { ghImpl: fakeGh(true) });
+  assert.deepEqual(again, { ok: true, url: 'https://github.com/s/d/pull/7', existed: true });
+  const noGh = await openPullRequest({ ...p, title: 'x' }, { ghImpl: async () => ({ ok: false, out: '', err: 'spawn gh ENOENT' }) });
+  assert.match(noGh.error, /gh\) bulunamadı/);
+  await removeWorktree({ ...p, deleteBranch: true, force: true });
+});

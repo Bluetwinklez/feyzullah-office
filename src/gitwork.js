@@ -123,6 +123,51 @@ export async function branchDiff({ repo, worktree, branch }, max = 200_000) {
 … (kırpıldı)` : diff.out };
 }
 
+/** `gh` komutunu çalıştırır (GitHub CLI); testlerde sahtesi verilir. */
+export const gh = (args, cwd) => new Promise((res) => execFile('gh', args, { cwd, windowsHide: true, timeout: 120_000 }, (err, out, errOut) => res(err ? { ok: false, out: String(out ?? '').trim(), err: String(errOut || err.message).trim() } : { ok: true, out: String(out).trim() })));
+
+/** "https://github.com/sahip/depo/pull/12" biçimindeki ilk adres; yoksa null. */
+export const prUrlFrom = (text) => String(text ?? '').match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/)?.[0] ?? null;
+
+/** PR açıklaması: daldaki görevler, kontrol sonucu ve birleştirme öncesi bilgiler (Markdown). */
+export function prBody(cards = []) {
+  const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  const lines = ['Feyzullah Ofis ajan ekibinin bu daldaki işi.', '', '| Görev | Uzman | Durum |', '|---|---|---|'];
+  for (const c of cards) lines.push(`| ${clean(c.title).replace(/\|/g, '\\|')} | ${clean(c.fixer ? `${c.name} → ${c.fixer}` : c.name)} | ${clean(c.status)}${c.round ? ` (${c.round}. tur)` : ''} |`);
+  const command = cards.find((c) => c.command)?.command;
+  if (command) lines.push('', `Komut: ${clean(command)}`);
+  const skipped = cards.filter((c) => c.reviewSkipped).map((c) => clean(c.reviewSkipped));
+  if (skipped.length) lines.push('', `Reality Checker kontrolü atlandı: ${[...new Set(skipped)].join('; ')}`);
+  return lines.join('\n');
+}
+
+/**
+ * Görev dalından GitHub çekme isteği açar: bekleyen işi dala kaydeder, dalı `remote`a iter ve
+ * `gh pr create` ile deponun o anki dalına PR açar. Dal zaten bir PR'a bağlıysa onun adresini döner.
+ * Kullanıcının çalışma kopyasına dokunmaz. Dönüş: { ok, url } | { ok: false, error }.
+ */
+export async function openPullRequest({ repo, worktree, branch, title, body = '', remote = 'origin' }, { ghImpl = gh } = {}) {
+  if (!repo || !branch) return { ok: false, error: 'bu görevin git dalı yok' };
+  const saved = worktree && existsSync(worktree) ? await commitAll(worktree, `ofis: ${title ?? branch}`) : { ok: true };
+  if (!saved.ok) return { ok: false, error: `dal kaydedilemedi: ${saved.error}` };
+  const url = await git(['remote', 'get-url', remote], repo);
+  if (!url.ok) return { ok: false, error: `depoda "${remote}" uzak deposu yok` };
+  const base = await git(['rev-parse', '--abbrev-ref', 'HEAD'], repo);
+  if (!base.ok || base.out === 'HEAD') return { ok: false, error: 'deponun o anki dalı okunamadı' };
+  if (base.out === branch) return { ok: false, error: 'görev dalı zaten deponun o anki dalı' };
+  const ahead = await git(['rev-list', '--count', `${base.out}..${branch}`], repo);
+  if (ahead.ok && ahead.out === '0') return { ok: false, error: 'dalda yeni commit yok' };
+  const push = await git(['push', '-u', remote, `refs/heads/${branch}:refs/heads/${branch}`], repo);
+  if (!push.ok) return { ok: false, error: `dal itilemedi: ${push.err.slice(0, 300)}` };
+  const existing = await ghImpl(['pr', 'view', branch, '--json', 'url', '--jq', '.url'], repo);
+  if (existing.ok && prUrlFrom(existing.out)) return { ok: true, url: prUrlFrom(existing.out), existed: true };
+  const r = await ghImpl(['pr', 'create', '--head', branch, '--base', base.out, '--title', String(title || branch).slice(0, 200), '--body', String(body || `Feyzullah Ofis görevi: ${branch}`)], repo);
+  const link = prUrlFrom(`${r.out}\n${r.err ?? ''}`);
+  if (link) return { ok: true, url: link };
+  const why = r.err || r.out || 'bilinmeyen hata';
+  return { ok: false, error: /ENOENT|not recognized|bulunamad/i.test(why) ? 'GitHub CLI (gh) bulunamadı; kurup "gh auth login" ile giriş yap' : `PR açılamadı: ${why.slice(0, 300)}` };
+}
+
 /** Birleştirmeyi geri alır: yeni bir "Revert" commit'i (geçmiş silinmez). Depo temiz olmalı. */
 export async function revertMerge({ repo, commit }) {
   if (!repo || !commit) return { ok: false, error: 'birleştirme kaydı yok' };

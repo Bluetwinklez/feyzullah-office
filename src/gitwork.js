@@ -134,16 +134,47 @@ export async function revertMerge({ repo, commit }) {
   return { ok: true };
 }
 
+const has = (dir, name) => existsSync(join(dir, name));
+const readText = (file) => readFile(file, 'utf8').catch(() => '');
+
 /**
- * Birleştirme sonrası test: package.json'da test betiği varsa (gerekirse önce npm install) npm test çalışır.
- * Dönüş: { ran, ok, tail } — tail: çıktının son satırları.
+ * Projenin test komutunu dosyalarından bulur: npm (package.json test betiği), pytest, Cargo, Go,
+ * .NET, Gradle, Maven. Bulamazsa null. Dönüş: { tool, cmd, args, install? } — install: önce çalışacak adım.
+ */
+export async function detectTestCommand(dir) {
+  const win = process.platform === 'win32';
+  let pkg = null;
+  try { pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')); } catch { /* npm projesi değil */ }
+  if (pkg?.scripts?.test && !/no test specified/.test(pkg.scripts.test)) {
+    const npm = win ? 'npm.cmd' : 'npm';
+    const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+    const install = deps.length && !has(dir, 'node_modules') ? { cmd: npm, args: ['install', '--no-audit', '--no-fund'] } : null;
+    return { tool: 'npm test', cmd: npm, args: ['test'], install };
+  }
+  const pyproject = await readText(join(dir, 'pyproject.toml'));
+  const setupCfg = await readText(join(dir, 'setup.cfg'));
+  if (has(dir, 'pytest.ini') || has(dir, 'conftest.py') || /\[tool\.pytest/.test(pyproject) || /\[tool:pytest\]/.test(setupCfg) || (has(dir, 'tox.ini') && /\[pytest\]/.test(await readText(join(dir, 'tox.ini'))))) {
+    return { tool: 'pytest', cmd: win ? 'python' : 'python3', args: ['-m', 'pytest', '-q'] };
+  }
+  if (has(dir, 'Cargo.toml')) return { tool: 'cargo test', cmd: 'cargo', args: ['test'] };
+  if (has(dir, 'go.mod')) return { tool: 'go test', cmd: 'go', args: ['test', './...'] };
+  const entries = await readdir(dir).catch(() => []);
+  if (entries.some((f) => /\.(sln|slnx|csproj|fsproj)$/i.test(f))) return { tool: 'dotnet test', cmd: 'dotnet', args: ['test'] };
+  if (has(dir, win ? 'gradlew.bat' : 'gradlew')) return { tool: 'gradle test', cmd: win ? 'gradlew.bat' : './gradlew', args: ['test'] };
+  if (has(dir, 'pom.xml')) return { tool: 'mvn test', cmd: win ? 'mvn.cmd' : 'mvn', args: ['-q', 'test'] };
+  return null;
+}
+
+/**
+ * Birleştirme sonrası test: projenin test komutu bulunursa (gerekirse önce bağımlılık kurulumu) çalışır.
+ * Dönüş: { ran, ok, tool, tail } — tail: çıktının son satırları.
  */
 export async function runProjectTests(dir, { timeoutMs = 5 * 60_000 } = {}) {
-  let pkg;
-  try { pkg = JSON.parse(await readFile(join(dir, 'package.json'), 'utf8')); } catch { return { ran: false }; }
-  if (!pkg?.scripts?.test || /no test specified/.test(pkg.scripts.test)) return { ran: false };
-  const run = (args) => new Promise((resolve) => {
-    const child = spawn(process.platform === 'win32' ? 'npm.cmd' : 'npm', args, { cwd: dir, shell: process.platform === 'win32', windowsHide: true, detached: process.platform !== 'win32' });
+  const found = await detectTestCommand(dir);
+  if (!found) return { ran: false };
+  const run = (cmd, args) => new Promise((resolve) => {
+    // Komut ve argümanlar sabit listeden gelir; Windows'ta .cmd/.bat için kabuk gerekir.
+    const child = spawn(cmd, args, { cwd: dir, shell: process.platform === 'win32', windowsHide: true, detached: process.platform !== 'win32' });
     let out = '';
     let timedOut = false;
     const add = (c) => { out = (out + c).slice(-6000); };
@@ -159,13 +190,12 @@ export async function runProjectTests(dir, { timeoutMs = 5 * 60_000 } = {}) {
     child.on('close', (code) => { clearTimeout(timer); resolve({ code: timedOut ? -1 : code, out }); });
     child.on('error', (e) => { clearTimeout(timer); resolve({ code: -1, out: e.message }); });
   });
-  const deps = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
-  if (deps.length && !existsSync(join(dir, 'node_modules'))) {
-    const i = await run(['install', '--no-audit', '--no-fund']);
-    if (i.code !== 0) return { ran: true, ok: false, tail: `npm install başarısız:\n${i.out.split('\n').slice(-15).join('\n')}` };
+  if (found.install) {
+    const i = await run(found.install.cmd, found.install.args);
+    if (i.code !== 0) return { ran: true, ok: false, tool: found.tool, tail: `bağımlılık kurulumu başarısız:\n${i.out.split('\n').slice(-15).join('\n')}` };
   }
-  const t = await run(['test']);
-  return { ran: true, ok: t.code === 0, tail: t.out.split('\n').slice(-20).join('\n').trim() };
+  const t = await run(found.cmd, found.args);
+  return { ran: true, ok: t.code === 0, tool: found.tool, tail: t.out.split('\n').slice(-20).join('\n').trim() };
 }
 
 /**

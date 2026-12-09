@@ -289,7 +289,7 @@ test('openPullRequest: bekleyen işi kaydeder, dalı iter, gh ile PR açar; aç�
   assert.ok((await git(['rev-parse', '--verify', 'refs/heads/ofis/pr1'], origin)).ok, 'dal uzak depoya itildi');
   const create = calls.find((a) => a[1] === 'create');
   assert.deepEqual(create.slice(0, 6), ['pr', 'create', '--head', 'ofis/pr1', '--base', 'main']);
-  assert.match(create[create.indexOf('--body') + 1], /a \\| b/);
+  assert.match(create[create.indexOf('--body') + 1], /\| a \\\| b \|/);
   assert.equal((await git(['status', '--porcelain'], r)).out, '', 'kullanıcının kopyasına dokunulmadı');
   const again = await openPullRequest({ ...p, title: 'yeni dosya' }, { ghImpl: fakeGh(true) });
   assert.deepEqual(again, { ok: true, url: 'https://github.com/s/d/pull/7', existed: true });

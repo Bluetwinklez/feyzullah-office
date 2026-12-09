@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { cliChat } from './cli.js';
 import { chat } from './providers.js';
+import { findRules, rulesPrompt } from './rules.js';
 
 const MAX_HISTORY = 20;
 const MAX_ENTRIES = 200;
@@ -64,7 +65,7 @@ export const PROMPT_DESK = 8; // Prompt Master üst sıranın ortasında // yön
  * bins: { claude, codex, antigravity } (CLI uzmanları için); workRoot: uzmanın klasörü yoksa çalışma kökü.
  */
 /** persistFile: oturum kimlikleri, bağlar ve sohbet geçmişi buraya yazılır (yeniden açılınca devam). */
-export function createAgentRunner({ store, chatImpl = chat, cliImpl = cliChat, bins = {}, workRoot = join(homedir(), '.feyzullah', 'ofis-work'), mkdirImpl = (d) => mkdir(d, { recursive: true }), onChange = () => {}, throttleMs = 150, persistFile = null, persistMs = 2000, onRate = () => {}, styleHint: styleHintOpt = '', codexNetwork = () => false, runTimeoutMs = 60 * 60_000, now = Date.now }) {
+export function createAgentRunner({ store, chatImpl = chat, cliImpl = cliChat, bins = {}, workRoot = join(homedir(), '.feyzullah', 'ofis-work'), mkdirImpl = (d) => mkdir(d, { recursive: true }), onChange = () => {}, throttleMs = 150, persistFile = null, persistMs = 2000, onRate = () => {}, styleHint: styleHintOpt = '', codexNetwork = () => false, runTimeoutMs = 60 * 60_000, now = Date.now, rulesImpl = findRules }) {
   const down = {}; // motor → kapalı olduğu son an (limit)
   const isDown = (e) => Boolean(down[e] && down[e] > now());
   const runtime = new Map(); // id → { state, lastAt, history, queue, busy, ctrl, resumeId, linked }
@@ -154,6 +155,8 @@ ${styleHint}`;
         usedCwd = cwd;
         // Limit dolunca yedek motor: motor kapalı işaretlenir (açılış saatine kadar), görev sıradaki motorla sürer.
         const engines = [agent.engine, ...(FALLBACK[agent.engine] ?? [])].filter((e) => bins[e]);
+        // Görev klasörü verildiyse (uzman işi, kontrol) proje kural dosyaları bir kez okunur.
+        const rules = cwdOverride ? await rulesImpl(cwd).catch(() => []) : [];
         let res = null; let lastErr = null;
         for (const [i, eng] of engines.entries()) {
           if (isDown(eng)) { lastErr = new Error(`${ENG_NAME[eng]} kullanım limiti dolu`); continue; }
@@ -162,7 +165,7 @@ ${styleHint}`;
           if (i > 0) { reply.text = ''; }
           try {
             res = await cliImpl({
-              engine: eng, bin: bins[eng], cwd, prompt: text, resumeId,
+              engine: eng, bin: bins[eng], cwd, prompt: resumeId ? text : `${rulesPrompt(rules, eng)}${text}`, resumeId,
               persona: personaFor(a2),
               allowedTools: toolsFor(a2, godotTools),
               signal: r.ctrl.signal, onDelta, onRate: (info) => onRate(eng, info), network: eng === 'codex' && codexNetwork(),

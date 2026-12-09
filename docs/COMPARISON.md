@@ -20,7 +20,7 @@ release that closed each one is noted once it ships.
 | Opens a GitHub pull request from the task branch | ✅ | ✅ | ✅ | ◐ (via gh by request) | — | ✅ **PR aç** on the task board | Done (0.1.3) |
 | Starts work from a GitHub issue | ✅ | ✅ (resolver) | ✅ (Linear/GitHub) | ❌ | — | ❌ | Planned (4) |
 | Runs project tests after merge | ✅ | ✅ | ✅ | ◐ | — | ✅ npm, pytest, Cargo, Go, .NET, Gradle, Maven | Done (0.1.2) |
-| Repository instructions file (AGENTS.md, microagents, rules) | ✅ knowledge | ✅ microagents | ✅ rules | ✅ CLAUDE.md | — | ◐ CLIs read their own; API agents and reviewer do not | Planned (3) |
+| Repository instructions file (AGENTS.md, microagents, rules) | ✅ knowledge | ✅ microagents | ✅ rules | ✅ CLAUDE.md | — | ✅ every CLI specialist and the reviewer get the files their engine does not read itself | Done (0.1.4) |
 | Resume interrupted work after restart | ✅ | ✅ | ✅ (cloud) | ◐ (--resume) | — | ❌ marked failed | Planned (5) |
 | Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ◐ tokens per task, dollars only for Claude; no totals per day or project | Planned (6) |
 | Usage-limit guard and automatic engine fallback | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | — |
@@ -40,7 +40,7 @@ release that closed each one is noted once it ships.
 
 1. ✅ 0.1.2 — **Post-merge tests beyond npm** — detect pytest, Cargo, Go, .NET and Gradle/Maven projects.
 2. ✅ 0.1.3 — **Open a GitHub pull request** from a task branch with `gh`, as an alternative to local merge.
-3. **Repository instructions** — read `AGENTS.md` / `CLAUDE.md` from the target repo into the reviewer and API-agent prompts.
+3. ✅ 0.1.4 — **Repository instructions** — share `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and Copilot instructions across engines.
 4. **Task from a GitHub issue** — paste an issue URL or `owner/repo#N` into the command box.
 5. **Resume interrupted tasks** — offer to re-queue tasks that were active when Ofis closed.
 6. **Cost totals** per day and per project in Reports, from the per-task usage already recorded.

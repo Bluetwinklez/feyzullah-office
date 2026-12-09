@@ -26,6 +26,7 @@ test('findRules: görev klasöründen depo köküne kadar kural dosyalarını, y
   assert.deepEqual(rules.map((r) => r.rel.replace(/\\/g, '/')), ['AGENTS.md', '../../AGENTS.md', '../../CLAUDE.md', '../../.github/copilot-instructions.md']);
   assert.ok(!rules.some((r) => /depo dışı/.test(r.text)));
   assert.deepEqual(await findRules(null), []);
+  assert.deepEqual(await findRules('pkg/web'), [], 'göreli yol aranmaz');
 });
 
 test('findRules: git deposu olmayan klasörde yalnız o klasöre bakar', async () => {

@@ -4,7 +4,7 @@
 // birlikte göreve ekler: Codex'e giden iş CLAUDE.md'deki kuralları, Reality Checker AGENTS.md'yi de görür.
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 export const RULE_FILES = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.cursorrules', join('.github', 'copilot-instructions.md')];
 /** Motorun kendiliğinden okuduğu dosyalar: bunlar tekrar eklenmez. */
@@ -17,7 +17,7 @@ const TOTAL = 6000;
  * yalnız cwd'ye bakar. Yakındaki dosya önce gelir. Dönüş: [{ name, rel, text }].
  */
 export async function findRules(cwd, { readImpl = (f) => readFile(f, 'utf8') } = {}) {
-  if (!cwd) return [];
+  if (!cwd || !isAbsolute(cwd)) return []; // göreli yol Ofis'in kendi klasörüne göre çözülürdü
   const start = resolve(cwd);
   const dirs = [];
   for (let d = start; ; d = dirname(d)) {

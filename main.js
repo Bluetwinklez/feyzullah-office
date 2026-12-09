@@ -25,6 +25,8 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { resolve as resolvePath, sep } from 'node:path';
+import { spawn } from 'node:child_process';
+import { CHECK_EVERY_MS, createUpdater, installCommand } from './src/updater.js';
 
 // Masa sayısı sahneye göre: piksel (düz) ofiste 12, diğerlerinde 10 (renderer/image-scene.js).
 const deskCount = () => (config.theme === 'real' ? 10 : 12);
@@ -502,17 +504,48 @@ app.whenReady().then(async () => {
     : client.say(String(agent), String(session), String(text ?? '').slice(0, 4000))));
 
   globalShortcut.register(config.hotkey, () => toggle());
-  const tray = new Tray(nativeImage.createFromPath(join(appRoot, 'assets', 'icon.png')));
+  tray = new Tray(nativeImage.createFromPath(join(appRoot, 'assets', 'icon.png')));
   tray.setToolTip('Feyzullah Ofis');
   tray.on('click', () => toggle(true));
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Ofisi aç', click: () => toggle(true) },
-    { label: 'Çıkış', click: () => { app.isQuitting = true; app.quit(); } },
-  ]));
+  trayMenu();
+  // Uygulama içi güncelleme: yalnız kurulu (paketlenmiş) Windows sürümünde.
+  if (app.isPackaged && process.platform === 'win32') {
+    updater = createUpdater({
+      current: app.getVersion(),
+      dir: join(app.getPath('userData'), 'updates'),
+      onChange: (s) => {
+        if (s.status !== 'ready' || pendingUpdate?.file === s.file) return;
+        pendingUpdate = { file: s.file, version: s.version };
+        trayMenu();
+        new Notification({ title: 'Feyzullah Ofis güncellemesi hazır', body: `${s.version} indirildi. Ofisi kapatınca kurulur; tepsi menüsünden hemen de kurabilirsin.` }).show();
+      },
+    });
+    setTimeout(() => updater.check(), 30_000);
+    setInterval(() => updater.check(), CHECK_EVERY_MS);
+  }
 });
+
+let tray = null;
+let updater = null;
+let pendingUpdate = null;
+function trayMenu() {
+  if (!tray) return;
+  const items = [{ label: 'Ofisi aç', click: () => toggle(true) }];
+  if (pendingUpdate) items.push({ label: `Güncellemeyi kur ve yeniden başlat (${pendingUpdate.version})`, click: () => { app.isQuitting = true; app.quit(); } });
+  else if (updater) items.push({ label: 'Güncellemeleri denetle', click: () => updater.check() });
+  items.push({ label: 'Çıkış', click: () => { app.isQuitting = true; app.quit(); } });
+  tray.setContextMenu(Menu.buildFromTemplate(items));
+}
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  // İndirilmiş bir güncelleme varsa uygulama kapanırken kurulur ve uygulama yeniden açılır.
+  if (pendingUpdate) {
+    try {
+      const [cmd, args] = installCommand(pendingUpdate.file, process.execPath);
+      spawn(cmd, args, { detached: true, stdio: 'ignore', windowsVerbatimArguments: true, windowsHide: true }).unref();
+    } catch {}
+  }
   // Bekleyen pano/geçmiş kaydı kaybolmasın (zamanlayıcıyı beklemeden yaz).
   // admin varsa açılış tamamlanmış ve geçmiş yüklenmiştir (yoksa boş geçmişle ezilmesin).
   try { if (admin) { writeFileSync(join(dataDir(), 'ofis-board.json'), JSON.stringify(admin.board())); writeFileSync(join(dataDir(), 'ofis-history.json'), JSON.stringify(history)); } } catch {}

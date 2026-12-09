@@ -2,6 +2,7 @@
 // koparsa yeniden bağlanır, köprü kapalıysa başlatır. Onay (decide) ve mesaj (say) gönderir.
 // Ofis onaylayıcı sayılmaz (approver=0): ofis açık diye ajanlar telefona/adaya onay beklemez.
 import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -14,7 +15,8 @@ export function bridgeStarter({ port, feyzullahRoot, spawnImpl = spawn }) {
   const healthy = () => fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1500) }).then((r) => r.ok).catch(() => false);
   return async function ensureBridge() {
     if (await healthy()) return true;
-    if (!feyzullahRoot) return false;
+    // Kurulu uygulamada yan klasör yoktur: feyzullahRoot ofis.json'da ayarlanmadıysa köprü başlatılmaz.
+    if (!feyzullahRoot || !existsSync(join(feyzullahRoot, 'bridge', 'server.js'))) return false;
     // Electron'da process.execPath electron.exe'dir: Node gibi çalışması için ELECTRON_RUN_AS_NODE.
     spawnImpl(process.execPath, [join(feyzullahRoot, 'bridge', 'server.js')], {
       cwd: feyzullahRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, detached: true, stdio: 'ignore', windowsHide: true,

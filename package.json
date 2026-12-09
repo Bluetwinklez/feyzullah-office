@@ -2,14 +2,17 @@
   "name": "feyzullah-ofis",
   "version": "0.1.0",
   "description": "A Windows desktop workspace that coordinates AI coding agents in a pixel-art office.",
+  "author": "Bluetwinklez",
   "type": "module",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "dist": "electron-builder --win msi --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "44.9.1"
+    "electron": "44.9.1",
+    "electron-builder": "26.18.0"
   },
   "allowScripts": {
     "electron@44.9.1": true
@@ -20,5 +23,44 @@
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "build": {
+    "appId": "com.bluetwinklez.feyzullah-ofis",
+    "productName": "Feyzullah Ofis",
+    "executableName": "feyzullah-ofis",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "renderer/**",
+      "src/**",
+      "assets/**",
+      "catalog/**",
+      "LICENSE",
+      "package.json",
+      "!**/*.test.js",
+      "!**/.git/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "msi",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon-256.png"
+    },
+    "msi": {
+      "oneClick": true,
+      "perMachine": false,
+      "upgradeCode": "75C92E7E-C393-41BD-ADA7-4AE1FD129D6D",
+      "artifactName": "feyzullah-ofis-${version}-windows-x64.${ext}",
+      "createDesktopShortcut": false,
+      "shortcutName": "Feyzullah Ofis"
+    }
   }
 }

@@ -58,7 +58,7 @@ jobs:
       - run: npm test
       - name: Build the MSI
         run: npm run dist
-      - name: Write the three-part version Lantern compares
+      - name: Write the version and folder Lantern expects
         shell: pwsh
         run: |
           # electron-builder writes ProductVersion as X.Y.Z.0; Lantern requires the release version exactly.
@@ -69,6 +69,14 @@ jobs:
           $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("UPDATE Property SET Value='$version' WHERE Property='ProductVersion'"))
           $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
           $null = $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
+          # Lantern finds the exe in Programs\<catalog name>; electron-builder names the folder after the package.
+          foreach ($sql in @(
+            "UPDATE Directory SET DefaultDir='feyzofis|Feyzullah Ofis' WHERE Directory='APPLICATIONFOLDER'",
+            "UPDATE Property SET Value='Feyzullah Ofis' WHERE Property='ApplicationFolderName'")) {
+            $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @($sql))
+            $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+            $null = $view.GetType().InvokeMember('Close', 'InvokeMethod', $null, $view, $null)
+          }
           $null = $db.GetType().InvokeMember('Commit', 'InvokeMethod', $null, $db, $null)
           [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
           [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)
@@ -91,6 +99,13 @@ jobs:
             if ($got -ne $want[$k]) { throw "$k is '$got', expected '$($want[$k])'" }
             "$k = $got"
           }
+          $view = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("SELECT DefaultDir FROM Directory WHERE Directory='APPLICATIONFOLDER'"))
+          $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+          $row = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
+          $dir = $row.GetType().InvokeMember('StringData', 'GetProperty', $null, $row, 1)
+          if ($dir -notlike '*|Feyzullah Ofis') { throw "Install folder is '$dir'" }
+          [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
+          [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($db)
           Set-Location dist
           $name = Split-Path -Leaf $msi
           $hash = (Get-FileHash $name -Algorithm SHA256).Hash.ToLowerInvariant()

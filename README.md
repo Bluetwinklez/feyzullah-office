@@ -94,6 +94,8 @@ Ofis does not install or authenticate these integrations for you. Follow the [RE
 
 ## Installation
 
+**Windows installer:** Each `vX.Y.Z` release publishes `feyzullah-ofis-X.Y.Z-windows-x64.msi` (per-user, no administrator rights) with the specialist catalogs bundled; Lantern installs and updates it. The installer is not code-signed. To use the Feyzullah bridge from an installed copy, set `feyzullahRoot` in `~/.feyzullah/ofis.json` to your `feyzullah-1` folder. The steps below run the app from source.
+
 Run the following in PowerShell:
 
 ```powershell

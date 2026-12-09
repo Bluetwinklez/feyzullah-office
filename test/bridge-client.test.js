@@ -62,3 +62,11 @@ test('jeton dosyası yoksa bağlanmaz, offline kalır', async () => {
     assert.equal(bridge.connections, 0);
   } finally { client.stop(); await bridge.close(); await rm(dir, { recursive: true, force: true }); }
 });
+
+test('bridgeStarter does not spawn when the Feyzullah folder has no bridge', async () => {
+  const { bridgeStarter } = await import('../src/bridge-client.js');
+  let spawned = false;
+  const ensure = bridgeStarter({ port: 1, feyzullahRoot: join(tmpdir(), 'feyzullah-yok'), spawnImpl: () => { spawned = true; return { unref() {} }; } });
+  assert.equal(await ensure(), false);
+  assert.equal(spawned, false);
+});

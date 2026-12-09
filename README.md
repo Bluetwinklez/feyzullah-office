@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.3, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.4, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -158,6 +158,10 @@ The default workflow moves from clarification to planning, implementation, and r
 When Git worktrees are prepared, tasks from the same request in the same repository share a branch so later specialists can see earlier changes.
 
 Review has a bounded correction loop. The app can hand later corrections to a Claude specialist when one is available and the usage guard permits it. Review can be skipped when the Claude usage guard is active, review is disabled, or no checker is available; a completed status alone does not prove that an independent review ran. Inspect the card's review information, actual diff, and test results.
+
+### Project instruction files
+
+Each CLI reads its own instruction file: Claude reads `CLAUDE.md`, Codex reads `AGENTS.md`. Ofis also shares the others, so rules written for one engine reach every specialist and the Reality Checker. When a task runs in a folder, Ofis collects `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, and `.github/copilot-instructions.md` from that folder up to the repository root (the nearest file first; outside a Git repository only the task folder is read). It adds the files the engine does not read by itself to the start of the task, up to 3,000 characters per file and 6,000 in total. A continued session does not receive them again.
 
 ### Timeouts and interrupted work
 

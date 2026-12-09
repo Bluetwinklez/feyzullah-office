@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.2, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.3, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -179,6 +179,7 @@ Uncommitted changes in your original working directory are not part of the new w
 | Merge branch | Commits pending work, merges into the project's currently checked-out branch, and cleans up the task worktree/branch after success |
 | Discard branch | Removes the worktree and task branch; unmerged work can be lost |
 | Revert merge | Creates a revert commit rather than rewriting history |
+| Open PR | Saves pending work, pushes the task branch to `origin`, and opens a GitHub pull request into the repository's current branch with `gh pr create`; the card keeps the PR link. Requires the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`. Your working copy is not touched |
 
 Merge checks reject tracked, uncommitted changes. If a merge conflicts, Ofis attempts to abort it and reports the conflict for manual resolution.
 
@@ -360,6 +361,7 @@ To reset state, move the data directory to a backup location while Ofis is close
 | Task failed after restarting Ofis | Active tasks are marked failed on startup; inspect existing work, then restart from the task board |
 | Task completed without a review | Check whether review was disabled, the Claude usage guard was active, or a checker was unavailable |
 | No Git branch on the card | Check the branch setting, repository HEAD, and worktree preparation; the task may be running in its assigned directory |
+| **PR açılamadı** — PR could not be opened | Check that the repository has an `origin` remote on GitHub, the branch has commits, and `gh auth status` succeeds |
 | Merge fails | Commit tracked local changes first; resolve branch conflicts manually and synchronize the board |
 | Post-merge tests did not run | The card says "test komutu bulunamadı" when no supported project file was found; otherwise check that the test tool is on PATH |
 | Scheduled task did not start | Keep Ofis running and check local time and tracked limit conditions |

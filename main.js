@@ -1,7 +1,7 @@
 // Feyzullah Ofis — ana süreç. Feyzullah'ın köprüsünü dinler (jeton, SSE, onay, mesaj), durumu
 // Feyzullah'ın kendi island-model indirgeyicisiyle tutar, ofis sahnesini pencereye gönderir.
 // Feyzullah'ın dosyalarına yazmaz; yalnızca okur ve köprü API'sini kullanır.
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, Notification, safeStorage, Tray } from 'electron';
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, Notification, safeStorage, shell, Tray } from 'electron';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { bridgeStarter, createBridgeClient } from './src/bridge-client.js';
@@ -14,7 +14,7 @@ import { ADMIN_PERSONA, createAdmin, promptMasterPersona } from './src/agents/ad
 import { loadCaveman, RE_ID, RE_PERSONA } from './src/agents/personas.js';
 import { createUsage } from './src/usage.js';
 import { approvalNotice, boardNotices, dailyReport, reportDay, reportDue } from './src/notify.js';
-import { branchDiff, cleanupWorktrees, commitAll, git, mergeWorktree, removeWorktree, revertMerge, runProjectTests, projectLane, sharedPreparer, worktreeFate } from './src/gitwork.js';
+import { branchDiff, cleanupWorktrees, commitAll, git, mergeWorktree, openPullRequest, prBody, prUrlFrom, removeWorktree, revertMerge, runProjectTests, projectLane, sharedPreparer, worktreeFate } from './src/gitwork.js';
 import { createSchedule } from './src/schedule.js';
 import { addHistory, expertStats, statsLine } from './src/stats.js';
 import { probeClaude } from './src/usage.js';
@@ -408,6 +408,16 @@ app.whenReady().then(async () => {
     if (card.merged || card.discarded) return { ok: false, error: card.merged ? 'bu dal zaten birleştirildi' : 'bu dal artık yok' };
     if (admin.board().some((t) => t.branch === card.branch && t.repo === card.repo && ['todo', 'doing', 'review', 'redo'].includes(t.status))) return { ok: false, error: 'bu dalda görev sürüyor' };
     if (action === 'diff') return branchDiff(card);
+    // GitHub PR: dal itilir, `gh pr create` ile açılır, adres karta yazılır ve tarayıcıda açılır.
+    if (action === 'pr') {
+      const sameCards = admin.board().filter((t) => t.branch === card.branch && t.repo === card.repo);
+      const open = (url) => { if (prUrlFrom(url) === url) shell.openExternal(url).catch(() => {}); };
+      if (card.prUrl) { open(card.prUrl); return { ok: true, url: card.prUrl }; }
+      const title = String(card.title ?? card.command ?? '').replace(/[*`#>_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 72);
+      const r = await openPullRequest({ ...card, title, body: prBody(sameCards) });
+      if (r.ok) { for (const t of sameCards) admin.annotate(t.id, { prUrl: r.url }); open(r.url); }
+      return r;
+    }
     // Birleştir: kullanıcının o anki dalına (temiz değilse ya da çakışırsa dokunmaz). At: ağaç + dal silinir.
     // Aynı dalı paylaşan kartların hepsi birlikte işaretlenir.
     const sameBranch = () => admin.board().filter((t) => t.branch === card.branch && t.repo === card.repo);

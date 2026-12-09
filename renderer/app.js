@@ -391,8 +391,12 @@ function renderBoard() {
       };
       const m = el('button', 'allow', '⤵ Dalı birleştir'); m.title = `${t.branch} → deponun o anki dalı`; m.onclick = () => act('merge', 'Birleştirildi');
       const x = el('button', 'deny', 'Dalı at'); x.dataset.test = 'discard'; x.onclick = () => act('discard', 'Dal silindi');
-      btns.append(v, m, x);
+      const pr = el('button', null, t.prUrl ? '↗ PR\'ı aç' : '⇪ PR aç'); pr.dataset.test = 'pr';
+      pr.title = t.prUrl ?? 'Dalı GitHub\'a iter ve çekme isteği açar (gh gerekir)';
+      pr.onclick = async () => { pr.disabled = true; const r = await api.boardAction(t.id, 'pr'); pr.disabled = false; toast(r?.ok ? (r.existed ? 'PR zaten açık' : 'PR açıldı') : `PR açılamadı: ${r?.error ?? ''}`); };
+      btns.append(v, m, pr, x);
     }
+    if (t.prUrl) c.append(el('div', 'dim', `⇪ PR: ${t.prUrl}`));
     if (t.merged) c.append(el('div', 'dim', t.reverted ? '↶ birleştirme geri alındı' : `✓ dal birleştirildi${t.mergeCommit ? ` (${t.mergeCommit})` : ''}`));
     if (t.merged && t.postTest) {
       const bad = t.postTest.startsWith('BAŞARISIZ');

@@ -17,12 +17,12 @@ release that closed each one is noted once it ships.
 | Mixes engines (Claude, Codex, Antigravity, API models) | ❌ | ✅ (any LLM) | ◐ (model picker) | ❌ (Claude only) | ❌ (Claude transcripts) | ✅ | — |
 | Isolated branch per task | ✅ (VM) | ✅ (sandbox) | ✅ (cloud VM + branch) | ◐ (worktrees by hand) | — | ✅ git worktrees | — |
 | Diff review, merge, discard, revert in the app | ✅ | ◐ | ✅ | ❌ | — | ✅ | — |
-| Opens a GitHub pull request from the task branch | ✅ | ✅ | ✅ | ◐ (via gh by request) | — | ❌ | Planned (2) |
+| Opens a GitHub pull request from the task branch | ✅ | ✅ | ✅ | ◐ (via gh by request) | — | ✅ **PR aç** on the task board | Done (0.1.3) |
 | Starts work from a GitHub issue | ✅ | ✅ (resolver) | ✅ (Linear/GitHub) | ❌ | — | ❌ | Planned (4) |
-| Runs project tests after merge | ✅ | ✅ | ✅ | ◐ | — | ◐ npm only | Planned (1) |
+| Runs project tests after merge | ✅ | ✅ | ✅ | ◐ | — | ✅ npm, pytest, Cargo, Go, .NET, Gradle, Maven | Done (0.1.2) |
 | Repository instructions file (AGENTS.md, microagents, rules) | ✅ knowledge | ✅ microagents | ✅ rules | ✅ CLAUDE.md | — | ◐ CLIs read their own; API agents and reviewer do not | Planned (3) |
 | Resume interrupted work after restart | ✅ | ✅ | ✅ (cloud) | ◐ (--resume) | — | ❌ marked failed | Planned (5) |
-| Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ◐ tokens and quota, no per-task cost | Planned (6) |
+| Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ◐ tokens per task, dollars only for Claude; no totals per day or project | Planned (6) |
 | Usage-limit guard and automatic engine fallback | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | — |
 | Scheduled commands (time or "when limits reopen") | ◐ | ❌ | ❌ | ◐ (cloud schedules) | ❌ | ✅ | — |
 | Permission requests approved from the UI | ✅ | ✅ | ◐ | ✅ (terminal) | ❌ | ✅ (bridge sessions) | — |
@@ -38,12 +38,12 @@ release that closed each one is noted once it ships.
 
 ## Gap list, in the order they are being implemented
 
-1. **Post-merge tests beyond npm** — detect pytest, Cargo, Go, .NET and Gradle/Maven projects.
-2. **Open a GitHub pull request** from a task branch with `gh`, as an alternative to local merge.
+1. ✅ 0.1.2 — **Post-merge tests beyond npm** — detect pytest, Cargo, Go, .NET and Gradle/Maven projects.
+2. ✅ 0.1.3 — **Open a GitHub pull request** from a task branch with `gh`, as an alternative to local merge.
 3. **Repository instructions** — read `AGENTS.md` / `CLAUDE.md` from the target repo into the reviewer and API-agent prompts.
 4. **Task from a GitHub issue** — paste an issue URL or `owner/repo#N` into the command box.
 5. **Resume interrupted tasks** — offer to re-queue tasks that were active when Ofis closed.
-6. **Per-task cost estimate** from reported token usage.
+6. **Cost totals** per day and per project in Reports, from the per-task usage already recorded.
 
 Sources: [Pixel Agents](https://github.com/pablodelucca/pixel-agents),
 [Cursor cloud agents release notes](https://cursor.com/docs/release-notes/cloud-agents.md),

@@ -261,6 +261,8 @@ Choose **API anahtarıyla özel ajan…** to configure a name, engine, role inst
 
 Provider presets include Anthropic, OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together AI, Fireworks AI, Perplexity, Cerebras, DeepInfra, Ollama, LM Studio, and a custom OpenAI-compatible endpoint.
 
+Anthropic agents use the official `@anthropic-ai/sdk` (version 1.x, API version `2026-10-21`). Against the Claude API the key is sent as `Authorization: Bearer`; when you give an Anthropic agent its own endpoint (a proxy or gateway), the key is sent in `X-Api-Key` instead, as before.
+
 Use a model identifier supported by your provider and account. Preset suggestions are not a guarantee of model availability or endpoint compatibility.
 
 **API agents are conversational:** they do not have a file-editing or shell tool loop. Use CLI agents for repository changes. Local Ollama and LM Studio servers can run without an API key when configured with a compatible endpoint.

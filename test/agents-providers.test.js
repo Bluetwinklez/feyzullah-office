@@ -86,3 +86,27 @@ test('Anthropic: Haiku için fallbacks yok; refusal hata olur', async () => {
   await assert.rejects(() => chat({ provider: 'anthropic', model: 'claude-haiku-5-5', key: 'sk', messages: msgs, anthropicFactory: f.factory }), /reddetti/);
   assert.equal(f.calls[0].fallbacks, undefined);
 });
+
+test('Anthropic (gerçek SDK): kendi adresli vekile akış; anahtar X-Api-Key ile, Authorization yok', async () => {
+  const ev = (type, data) => `event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`;
+  const s = await sseServer((req, res) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.write(ev('message_start', { message: { id: 'm1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 3, output_tokens: 0 } } }));
+    res.write(ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }));
+    for (const t of ['Mer', 'haba']) res.write(ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: t } }));
+    res.write(ev('content_block_stop', { index: 0 }));
+    res.write(ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 2 } }));
+    res.end(ev('message_stop', {}));
+  });
+  try {
+    const deltas = [];
+    const text = await chat({ provider: 'anthropic', model: 'claude-opus-5-5', baseUrl: s.base, key: 'sk-vekil', messages: msgs, onDelta: (d) => deltas.push(d) });
+    assert.equal(text, 'Merhaba');
+    assert.deepEqual(deltas, ['Mer', 'haba']);
+    const h = s.seen[0].headers;
+    assert.equal(h['x-api-key'], 'sk-vekil');
+    assert.equal(h.authorization, undefined);
+    assert.equal(h['anthropic-beta'], 'server-side-fallback-2026-07-01');
+    assert.equal(s.seen[0].body.fallbacks, 'default');
+  } finally { await s.close(); }
+});

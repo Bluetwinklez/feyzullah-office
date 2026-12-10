@@ -41,6 +41,7 @@ let details = null;
 let apiAgents = [];
 let board = [];
 let stats = {};
+let costs = null; // son 7 gün ve proje başına token/maliyet (main: costReport)
 const cardDiffs = new Map(); // kart id → git farkı (Farkı gör)
 let usage = null;
 let boardOpen = false;
@@ -295,7 +296,21 @@ function renderCenter() {
       const n = el('div', 'n'); n.append(el('div', null, s.name ?? '?'), el('div', 'dim', `${s.total} görev · ${s.done} bitti · ${s.redo} düzeltme turu${s.avgMs ? ` · ort ${Math.max(1, Math.round(s.avgMs / 60_000))} dk` : ''}`));
       r.append(n, bar, el('div', 'p', `%${rate}`)); return r;
     });
-    $('reportsView').replaceChildren(row, el('h3', null, 'Uzmanlar'), ...(ex.length ? ex : [el('div', 'dim', 'Henüz bitmiş görev yok.')]));
+    const money = (s) => `${fmtTok(s.tokens)} token${s.cost ? ` · $${s.cost.toFixed(2)}` : ''}`;
+    const costRows = [];
+    if (costs?.total?.tasks) {
+      const peak = Math.max(1, ...costs.days.map((d) => d.tokens));
+      const days = el('div', 'rep-days');
+      for (const d of costs.days) {
+        const b = el('div', 'rep-day'); b.title = `${d.day}: ${d.tasks} görev · ${money(d)}`;
+        const fill = el('i'); fill.style.height = `${Math.round((d.tokens / peak) * 100)}%`;
+        b.append(fill, el('span', 'dim', d.day.slice(8)));
+        days.append(b);
+      }
+      const projects = costs.projects.slice(0, 8).map((p) => { const r = el('div', 'rep-proj'); r.append(el('div', null, p.name), el('div', 'dim', `${p.tasks} görev · ${money(p)}`)); return r; });
+      costRows.push(el('h3', null, `Son 7 gün · ${money(costs.total)}`), days, el('h3', null, 'Projeler'), ...projects);
+    }
+    $('reportsView').replaceChildren(row, ...costRows, el('h3', null, 'Uzmanlar'), ...(ex.length ? ex : [el('div', 'dim', 'Henüz bitmiş görev yok.')]));
   }
 }
 // Tam ekran: yan paneller gizlenir, ofis büyür.
@@ -1136,11 +1151,12 @@ api.onOffice((msg) => {
   office = msg.office;
   cfg = msg.config ?? cfg;
   if (cfg.demo && !demoEvents) { demoEvents = true; officeEvents.start('pizza', Date.now()); officeEvents.start('cat', Date.now()); }
-  if (cfg.demoPanel && !demoPanelShown) { demoPanelShown = true; setTimeout(() => showPanel(cfg.demoPanel), 500); }
+  if (cfg.demoPanel && !demoPanelShown) { demoPanelShown = true; setTimeout(() => (['tasks', 'reports'].includes(cfg.demoPanel) ? setView(cfg.demoPanel) : showPanel(cfg.demoPanel)), 500); }
   online = msg.online;
   apiAgents = msg.agents ?? [];
   board = msg.board ?? [];
   stats = msg.stats ?? {};
+  costs = msg.costs ?? null;
   usage = msg.usage ?? null;
   scheduled = msg.schedule ?? [];
   lastSync = Date.now();

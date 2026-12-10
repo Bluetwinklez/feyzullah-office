@@ -1,6 +1,6 @@
 {
   "name": "feyzullah-ofis",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "A Windows desktop workspace that coordinates AI coding agents in a pixel-art office.",
   "author": "Bluetwinklez",
   "type": "module",

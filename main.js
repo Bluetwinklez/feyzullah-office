@@ -17,7 +17,7 @@ import { approvalNotice, boardNotices, dailyReport, reportDay, reportDue } from 
 import { branchDiff, cleanupWorktrees, commitAll, git, mergeWorktree, openPullRequest, prBody, prUrlFrom, removeWorktree, revertMerge, runProjectTests, projectLane, sharedPreparer, worktreeFate } from './src/gitwork.js';
 import { createSchedule } from './src/schedule.js';
 import { closingLines, expandIssues, issueRefs } from './src/issues.js';
-import { addHistory, expertStats, statsLine } from './src/stats.js';
+import { addHistory, costReport, expertStats, statsLine } from './src/stats.js';
 import { probeClaude } from './src/usage.js';
 import { statSync } from 'node:fs';
 import { CORE_TEAM, engineFor, loadCatalog, loadVoltCatalog, mergeCatalogs, readPersona } from './src/agents/catalog.js';
@@ -205,7 +205,7 @@ function push() {
   const office = buildOffice(all, { memory, desks: deskCount(), restMs: config.restMinutes * 60_000 });
   // Uzman kimlik metinleri uzun: pencereye yalnız API ajanlarının talimatı gider.
   const agents = (agentStore?.list() ?? []).map((a) => (a.engine === 'api' ? a : { ...a, system: '' }));
-  win.webContents.send('office', { online, office, agents, stats: Object.fromEntries(statsMap()), board: process.env.OFIS_DEMO === '1' ? demoBoard() : admin?.board() ?? [], usage: usage ? { ...usage.get(), down: agentRunner?.downEngines() ?? {} } : null, config: { demo: process.env.OFIS_DEMO === '1', demoPanel: process.env.OFIS_PANEL || null, lat: config.lat, lon: config.lon, pack: config.pack, theme: config.theme, settings: Object.fromEntries([...SETTING_KEYS, 'reportHour'].map((k) => [k, config[k]])), savedCommands: config.savedCommands ?? [] }, schedule: schedule?.list() ?? [] });
+  win.webContents.send('office', { online, office, agents, stats: Object.fromEntries(statsMap()), costs: process.env.OFIS_DEMO === '1' ? costReport([], demoBoard()) : costReport(history, admin?.board() ?? []), board: process.env.OFIS_DEMO === '1' ? demoBoard() : admin?.board() ?? [], usage: usage ? { ...usage.get(), down: agentRunner?.downEngines() ?? {} } : null, config: { demo: process.env.OFIS_DEMO === '1', demoPanel: process.env.OFIS_PANEL || null, lat: config.lat, lon: config.lon, pack: config.pack, theme: config.theme, settings: Object.fromEntries([...SETTING_KEYS, 'reportHour'].map((k) => [k, config[k]])), savedCommands: config.savedCommands ?? [] }, schedule: schedule?.list() ?? [] });
   if (selected) win.webContents.send('details', agentDetails(all, selected));
 }
 

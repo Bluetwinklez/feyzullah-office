@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.7, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.8, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -337,6 +337,16 @@ Use trusted API endpoints. Data retention, billing, and processing are governed 
 Review the selected engine, task directory, and diff before merging generated work.
 
 ## Updating and backing up
+
+### Update the installed app
+
+The installed app updates itself. Thirty seconds after start, and every four hours, it checks the latest [release](https://github.com/Bluetwinklez/feyzullah-office/releases). A newer MSI is downloaded in the background and checked against the release's `SHA256SUMS.txt`; a file that does not match is discarded. A notification then says the update is ready. It installs when you quit Ofis, or at once from the tray item **Güncellemeyi kur ve yeniden başlat** (Install update and restart), and Ofis reopens afterwards. Lantern can also install updates.
+
+To close a running Ofis from a script or another tool, run it with `--quit`. This works like **Çıkış** in the tray: work in progress is saved and a downloaded update is installed. If Ofis is not running, nothing starts.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Feyzullah Ofis\feyzullah-ofis.exe" --quit
+```
 
 ### Update the source checkout
 

@@ -481,6 +481,12 @@ app.whenReady().then(async () => {
     if (n) schedulePush();
   };
   setTimeout(syncBoardGit, 5000);
+  // Ofis kapanırken yarıda kalan görevleri sürdür: her biri önceki dalının üstünden (kopya duruyorsa).
+  ipcMain.handle('board:resume', () => (process.env.OFIS_DEMO === '1' ? { ok: false, error: 'demo modunda gerçek görev çalıştırılmaz' } : admin.resumeInterrupted()));
+  {
+    const cut = admin.interrupted().length;
+    if (cut && process.env.OFIS_DEMO !== '1') setTimeout(() => notify({ title: `${cut} görev yarıda kaldı`, body: 'Ofis kapanırken sürüyorlardı. Görev panosundaki "Yarıda kalanları sürdür" ile kaldıkları daldan devam ederler.' }), 5000);
+  }
   ipcMain.handle('board:sync', async () => { const before = admin.board().filter((t) => t.merged || t.discarded).length; await syncBoardGit(); return { ok: true, changed: admin.board().filter((t) => t.merged || t.discarded).length - before }; });
   setInterval(syncBoardGit, 5 * 60_000);
   // Zamanlanmış komutlar: saati gelen / limitleri açılan komut yöneticiye gider.

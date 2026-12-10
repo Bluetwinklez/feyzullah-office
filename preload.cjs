@@ -19,4 +19,5 @@ contextBridge.exposeInMainWorld('ofis', {
   addSchedule: (item) => ipcRenderer.invoke('schedule:add', item),
   removeSchedule: (id) => ipcRenderer.invoke('schedule:remove', id),
   syncBoard: () => ipcRenderer.invoke('board:sync'),
+  resumeInterrupted: () => ipcRenderer.invoke('board:resume'),
 });

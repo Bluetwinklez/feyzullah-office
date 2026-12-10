@@ -4,11 +4,13 @@
 import { drawCharacter } from './sprites.js';
 import { TILE } from './scene-logic.js';
 import { drawEvents } from './events.js';
+import { drawDecor } from './decor.js';
 
 const R = 0.5; // dünya tuvali = görsel × R
 const S = 2; // piksel karakter büyütmesi (32 px MetroCity → görseldeki sandalye boyu)
 const LEG = 24; // 32 px karede bacakların başladığı satır (oturunca kesilir)
 // Gerçekçi karakter boyları (dünya pikseli): pozların orijinal oranları korunur.
+const DECOR_PX = 5; // süs eşyalarının bir pikselinin dünya boyu (karakterlerle orantılı)
 const REAL_H = { stand: 86, sitback: 64, sitfront: 80 };
 
 export function loadOfficeImage(IMG) {
@@ -140,13 +142,20 @@ export function createImageScene(bg, scene, { style = 'pixel', cast = [] } = {})
     point: (a) => [a.actor.x * R, (a.actor.y * R + headTop(a)) / 2],
     /** drawLabels kod sahnesi birimleriyle çalışır: konumu ona uygun sahte aktöre çevir. */
     labelActor: (a) => ({ ...a, actor: { ...a.actor, x: (a.actor.x * R - 16) / TILE, y: (headTop(a) + 14) / TILE } }),
-    draw(ctx, { t, actors, pack, light, selectedKey, events = [] }) {
+    /** Masaların dünya pikseli konumu (ofis düzenleyicisi). */
+    deskSpots: () => SPOTS.desks.map((d) => [d.pos[0] * R, d.pos[1] * R]),
+    draw(ctx, { t, actors, pack, light, selectedKey, events = [], decor = [], edit = null }) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(bg, 0, 0);
       const byDesk = new Map();
       for (const a of actors) if (a.agent.desk != null && (a.agent.place === 'desk' || a.agent.activity === 'waiting')) byDesk.set(a.agent.desk, a.agent);
       SPOTS.desks.forEach((d, i) => { if (d.screen) drawScreen(ctx, d.screen, byDesk.get(i)?.activity, t, i * 3); });
+      // Süsler karakterlerle aynı derinlik sırasında (alttaki önde) çizilir.
+      const items = decor.map((d) => ({ ...d, wx: d.x * IW, wy: d.y * IH })).sort((p, q) => p.wy - q.wy);
+      let di = 0;
+      const decorUntil = (y) => { for (; di < items.length && items[di].wy <= y; di++) drawDecor(ctx, items[di].kind, items[di].wx, items[di].wy, DECOR_PX, { flip: items[di].flip, selected: edit?.selected === items[di].id }); };
       for (const a of [...actors].sort((p, q) => p.actor.y - q.actor.y)) {
+        decorUntil(a.actor.y * R);
         const seated = a.actor.arrived && (a.agent.place === 'desk' || a.agent.place === 'lounge');
         const typing = seated && a.agent.place === 'desk' && !['thinking', 'idle'].includes(a.agent.activity);
         const bob = typing && Math.floor(t / 400 + a.seed) % 2 ? 1 : 0;
@@ -186,11 +195,38 @@ export function createImageScene(bg, scene, { style = 'pixel', cast = [] } = {})
         // Koltuk/sandalye arkalığı karakterin önüne: arka plandaki o parça yeniden çizilir.
         if (occ) { const [ox, oy, ow, oh] = occ.rect.map((v) => v * R); ctx.drawImage(bg, ox, oy, ow, oh, ox, oy, ow, oh); }
       }
+      decorUntil(Infinity);
       if (scene.BOARD) drawBoardFrame(ctx, scene.BOARD);
       // Ofis olayları (pizza masada, kedi dinlenme köşesinde, elektrik dalgalanması karartması).
       const dark = events.length ? drawEvents(ctx, events, t, eventSpots, S) : 0;
       if (light < 1) { ctx.fillStyle = `rgba(10, 14, 30, ${(1 - light) * 0.35})`; ctx.fillRect(0, 0, IW, IH); }
       if (dark > 0) { ctx.fillStyle = `rgba(4, 6, 12, ${dark})`; ctx.fillRect(0, 0, IW, IH); }
+      // Düzenleme kipi: masalar numaralı halkalarla, sabitlenmişler sahibinin adıyla görünür.
+      if (edit) {
+        ctx.save();
+        ctx.font = 'bold 11px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        SPOTS.desks.forEach((d, i) => {
+          const [x, y] = [d.pos[0] * R, d.pos[1] * R];
+          const reserved = edit.reserved?.includes(i);
+          const owner = edit.pins?.get(i);
+          const hot = edit.hoverDesk === i;
+          ctx.fillStyle = reserved ? 'rgba(148,163,184,0.35)' : owner ? 'rgba(46,230,197,0.35)' : 'rgba(96,165,250,0.25)';
+          ctx.strokeStyle = hot ? '#fde047' : reserved ? '#94a3b8' : owner ? '#2ee6c5' : '#60a5fa';
+          ctx.lineWidth = hot ? 3 : 2;
+          ctx.beginPath(); ctx.arc(x, y - 8, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.fillText(String(i + 1), x, y - 4);
+          const tag = reserved ? (i === edit.adminDesk ? 'Yönetici' : 'Prompt Master') : owner ?? null;
+          if (tag) {
+            const w = ctx.measureText(tag).width + 10;
+            ctx.fillStyle = 'rgba(10,14,22,0.85)'; ctx.fillRect(x - w / 2, y + 9, w, 16);
+            ctx.fillStyle = reserved ? '#cbd5e1' : '#2ee6c5'; ctx.fillText(tag, x, y + 21);
+          }
+        });
+        if (edit.ghost) drawDecor(ctx, edit.ghost.kind, edit.ghost.x * IW, edit.ghost.y * IH, DECOR_PX, { ghost: true });
+        ctx.restore();
+      }
     },
   };
 }

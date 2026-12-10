@@ -40,10 +40,10 @@ function activityOf(s, last, pending, now, restMs) {
 }
 
 /**
- * opts: { now, memory (newMemory()), desks = 8, restMs = 10 dk }
+ * opts: { now, memory (newMemory()), desks = 8, restMs = 10 dk, pins: { ajan anahtarı: masa } }
  * Dönüş: { agents: [{ key, agent, session, name, project, activity, label, place, desk, since, pending }], counts }
  */
-export function buildOffice(state, { now = Date.now(), memory = newMemory(), desks = 8, restMs = 10 * 60_000 } = {}) {
+export function buildOffice(state, { now = Date.now(), memory = newMemory(), desks = 8, restMs = 10 * 60_000, pins = null } = {}) {
   const pendingBy = new Map();
   for (const p of state.pending.values()) pendingBy.set(`${p.agent}:${p.session}`, p);
 
@@ -65,7 +65,15 @@ export function buildOffice(state, { now = Date.now(), memory = newMemory(), des
   // Sabit masalı ajan (yönetici) her zaman kendi masasında; o masa başkasına verilmez.
   for (const a of agents) if (a.fixedDesk != null && a.fixedDesk < desks) { a.desk = a.fixedDesk; used.add(a.fixedDesk); }
   const wantsDesk = (a) => a.fixedDesk == null && (AT_DESK.has(a.activity) || a.activity === 'waiting');
+  // Kullanıcının sabitlediği masa (ofis düzenleyicisi): sahibi ofisteyken başkasına verilmez.
+  const pinned = new Map();
   for (const a of agents) {
+    const d = pins?.[a.key];
+    if (a.fixedDesk == null && Number.isInteger(d) && d < desks && !used.has(d)) { pinned.set(a.key, d); used.add(d); }
+  }
+  for (const a of agents) if (pinned.has(a.key)) { a.pin = pinned.get(a.key); if (wantsDesk(a)) { a.desk = pinned.get(a.key); memory.desks.set(a.key, a.desk); } }
+  for (const a of agents) {
+    if (a.desk != null) continue;
     const d = memory.desks.get(a.key);
     if (wantsDesk(a) && d != null && d < desks && !used.has(d)) { a.desk = d; used.add(d); }
   }

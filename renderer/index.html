@@ -67,12 +67,14 @@
         <div id="stage" class="stage">
           <canvas id="world"></canvas>
         </div>
+        <div id="editBar" class="edit-bar overlay" hidden></div>
         <div id="tasksView" class="kanban" hidden></div>
         <div id="reportsView" class="reports" hidden></div>
         <div class="sc-head overlay">
           <div class="sc-title" id="viewTitle">Canlı ofis</div>
           <span class="live-dot"></span><span id="counts" class="dim">Bağlanıyor…</span>
           <span class="grow"></span>
+          <button id="editBtn" class="icon-btn" title="Ofisi düzenle: süs koy, ajanları masalara yerleştir">✏️</button>
           <button id="fullBtn" class="icon-btn" title="Tam ekran (yan panelleri gizle)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
         </div>
         <div class="sc-foot overlay" id="stageFoot">

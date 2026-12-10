@@ -28,6 +28,7 @@ import { homedir } from 'node:os';
 import { resolve as resolvePath, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { CHECK_EVERY_MS, createUpdater, installCommand } from './src/updater.js';
+import { launchAction } from './src/launch.js';
 
 // Masa sayısı sahneye göre: piksel (düz) ofiste 12, diğerlerinde 10 (renderer/image-scene.js).
 const deskCount = () => (config.theme === 'real' ? 10 : 12);
@@ -169,10 +170,16 @@ async function hire(catalogId, engine) {
   return agentStore.add({ name: entry.name, engine: engine || engineFor(entry), catalogId: entry.id, division: entry.division, color: entry.color, emoji: entry.emoji, system: await readPersona(CATALOG_DIR, entry) });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// `--quit` ile açılan ikinci kopya kendisi başlamaz; çalışan Ofis'e kapanmasını söyler.
+// Çalışan yoksa da başlamaz (yalnız kapatma isteğiydi).
+const quitOnly = launchAction(process.argv) === 'quit';
+if (!app.requestSingleInstanceLock() || quitOnly) app.exit(0);
 // Windows bildirimleri uygulama kimliği ister (paketlenmemiş Electron'da çalıştırılabilir yolu).
 if (process.platform === 'win32') app.setAppUserModelId(process.execPath);
-app.on('second-instance', () => toggle(true));
+app.on('second-instance', (_e, argv) => {
+  if (launchAction(argv) === 'quit') { app.isQuitting = true; app.quit(); return; } // tepsideki "Çıkış" ile aynı yol
+  toggle(true);
+});
 
 async function loadModel() {
   // Feyzullah'ın durum indirgeyicisi (kopyalanmaz): ayarlardaki Feyzullah klasöründen yüklenir.

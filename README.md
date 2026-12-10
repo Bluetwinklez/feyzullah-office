@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.4, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.5, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -141,6 +141,12 @@ Demo mode is useful for exploring the interface before configuring CLI accounts.
 6. Open **Görev panosu** (Task board). Confirm that the task has a branch, inspect **Farkı gör** (View diff), then choose **Dalı birleştir** (Merge branch) when ready.
 
 The 👔 checkbox sends a request directly to the Manager, bypassing Prompt Master.
+
+**Start from a GitHub issue:** mention an issue in the command, as a link or as `owner/repo#12`, together with the project folder:
+
+> In C:\Users\YourName\Projects\web, fix https://github.com/acme/web/issues/12
+
+Ofis reads up to three issues with `gh issue view` (title, description, and the last five comments) and adds them to the request. A pull request opened later from that task's branch closes an issue in the same repository (`Closes #12`) and links issues in other repositories. This requires the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`; if an issue cannot be read, a notification says why and the command is sent unchanged.
 
 **Coordinator setup:** The app creates the Manager and Prompt Master with Claude. If Claude is missing, the runner can use an installed Codex fallback. Engine authentication errors still require a valid sign-in; an agy-only installation does not satisfy the default coordinator's fallback chain.
 

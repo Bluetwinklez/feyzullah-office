@@ -16,6 +16,7 @@ import { createUsage } from './src/usage.js';
 import { approvalNotice, boardNotices, dailyReport, reportDay, reportDue } from './src/notify.js';
 import { branchDiff, cleanupWorktrees, commitAll, git, mergeWorktree, openPullRequest, prBody, prUrlFrom, removeWorktree, revertMerge, runProjectTests, projectLane, sharedPreparer, worktreeFate } from './src/gitwork.js';
 import { createSchedule } from './src/schedule.js';
+import { closingLines, expandIssues, issueRefs } from './src/issues.js';
 import { addHistory, expertStats, statsLine } from './src/stats.js';
 import { probeClaude } from './src/usage.js';
 import { statSync } from 'node:fs';
@@ -87,6 +88,18 @@ function dispatch(text, { direct = false } = {}) {
   if (process.env.OFIS_DEMO === '1') return { ok: false, error: 'demo modunda gerçek görev çalıştırılmaz' };
   const t = String(text ?? '').trim().slice(0, 8000);
   if (!t) return { ok: false, error: 'boş komut' };
+  // GitHub issue geçiyorsa önce issue okunur, komut onunla genişletilip sonra gönderilir.
+  if (issueRefs(t).length) {
+    expandIssues(t).then(({ text: full, errors }) => {
+      if (errors.length) notify({ title: 'Issue okunamadı', body: errors.join('\n').slice(0, 300) });
+      route(full, direct);
+    }).catch(() => route(t, direct));
+    return { ok: true };
+  }
+  return route(t, direct);
+}
+
+function route(t, direct) {
   const pm = promptId();
   if (direct || !pm || config.promptMaster === false || claudeLow()) return commandAdmin(t);
   agentRunner.ask(pm, t, { display: t })
@@ -414,7 +427,9 @@ app.whenReady().then(async () => {
       const open = (url) => { if (prUrlFrom(url) === url) shell.openExternal(url).catch(() => {}); };
       if (card.prUrl) { open(card.prUrl); return { ok: true, url: card.prUrl }; }
       const title = String(card.title ?? card.command ?? '').replace(/[*`#>_]/g, '').replace(/\s+/g, ' ').trim().slice(0, 72);
-      const r = await openPullRequest({ ...card, title, body: prBody(sameCards) });
+      const remote = await git(['remote', 'get-url', 'origin'], card.repo);
+      const closes = closingLines(sameCards.find((t) => t.command)?.command ?? '', remote.ok ? remote.out : '');
+      const r = await openPullRequest({ ...card, title, body: [prBody(sameCards), ...(closes.length ? ['', ...closes] : [])].join('\n') });
       if (r.ok) { for (const t of sameCards) admin.annotate(t.id, { prUrl: r.url }); open(r.url); }
       return r;
     }

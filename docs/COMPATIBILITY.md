@@ -40,6 +40,6 @@ For a successful live run, add the date, commit, OS, exact engine version, MCP v
 
 ## Desktop runtime verification
 
-The desktop runtime is pinned to Electron 44.9.1. The Ubuntu/Node 24 CI job starts the real app under Xvfb using isolated demo data. It checks that the preload IPC API is available, the renderer clock and office canvas initialize, demo state reaches the renderer, and a non-empty screenshot can be captured. The screenshot is uploaded as `desktop-smoke`.
+The desktop runtime is pinned to Electron 45.6.1. The Ubuntu/Node 24 CI job starts the real app under Xvfb using isolated demo data. It checks that the preload IPC API is available, the renderer clock and office canvas initialize, demo state reaches the renderer, and a non-empty screenshot can be captured. The screenshot is uploaded as `desktop-smoke`.
 
-The `--no-sandbox` argument is confined to that CI launch; the application keeps sandboxed, isolated renderers and no Node integration. This automated Linux smoke check does not certify Windows notifications, tray integration, live provider authentication or all macOS hardware. Electron 44 requires macOS 13 or newer; see the [upstream migration notes](https://www.electronjs.org/docs/latest/breaking-changes#breaking-api-changes-440).
+The `--no-sandbox` argument is confined to that CI launch; the application keeps sandboxed, isolated renderers and no Node integration. This automated Linux smoke check does not certify Windows notifications, tray integration, live provider authentication or all macOS hardware. For platform requirements and API changes, see the [upstream migration notes](https://www.electronjs.org/docs/latest/breaking-changes#breaking-api-changes-450).

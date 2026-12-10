@@ -11,11 +11,11 @@
     "dist": "electron-builder --win msi --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "44.9.1",
+    "electron": "45.6.1",
     "electron-builder": "26.18.0"
   },
   "allowScripts": {
-    "electron@44.9.1": true
+    "electron@45.6.1": true
   },
   "license": "MIT",
   "dependencies": {

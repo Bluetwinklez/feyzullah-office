@@ -138,6 +138,8 @@ export function prBody(cards = []) {
   if (command) lines.push('', `Komut: ${clean(command)}`);
   const skipped = cards.filter((c) => c.reviewSkipped).map((c) => clean(c.reviewSkipped));
   if (skipped.length) lines.push('', `Reality Checker kontrolü atlandı: ${[...new Set(skipped)].join('; ')}`);
+  const tested = cards.find((c) => c.preTest && c.preTest !== 'çalışıyor');
+  if (tested) lines.push('', `Dalda test (Ofis): ${clean(tested.preTest)}`);
   return lines.join('\n');
 }
 

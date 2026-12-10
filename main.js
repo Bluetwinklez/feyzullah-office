@@ -29,6 +29,7 @@ import { resolve as resolvePath, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { CHECK_EVERY_MS, createUpdater, installCommand } from './src/updater.js';
 import { launchAction } from './src/launch.js';
+import { branchesToTest, createTestQueue, preTestFields } from './src/branch-tests.js';
 import { normalizeLayout } from './src/layout.js';
 
 // Masa sayısı sahneye göre: piksel (düz) ofiste 12, diğerlerinde 10 (renderer/image-scene.js).
@@ -152,7 +153,23 @@ const scheduleMirror = () => { if (!mirrorTimer) mirrorTimer = setTimeout(() => 
 const BOARD_FILE = () => join(dataDir(), 'ofis-board.json');
 async function loadBoard() { try { const b = JSON.parse(await readFile(BOARD_FILE(), 'utf8')); return Array.isArray(b) ? b : []; } catch { return []; } }
 let boardSaveTimer = null;
+// Birleştirmeden önce dalda test: dalın işleri bitince testler o dalın kopyasında sırayla çalışır.
+const branchTests = createTestQueue(async (job) => {
+  const saved = await commitAll(job.worktree, 'ofis: test öncesi kayıt');
+  const r = saved.ok ? await runProjectTests(job.worktree) : { ran: true, ok: false, tool: 'git', tail: `dal kaydedilemedi: ${saved.error}` };
+  const fields = preTestFields(r);
+  for (const id of job.ids) admin?.annotate(id, fields);
+  if (r.ran && !r.ok) notify({ title: 'Dalda testler kırık', body: `${job.branch}: birleştirmeden önce düzeltilmeli (görev panosunda ayrıntı)` });
+});
+function queueBranchTests(board) {
+  if (!admin || config.preMergeTests === false || process.env.OFIS_DEMO === '1') return;
+  for (const job of branchesToTest(board, { exists: existsSync })) {
+    for (const id of job.ids) admin.annotate(id, { preTest: 'çalışıyor', preTestTail: null });
+    branchTests.add(job);
+  }
+}
 function onBoard(board) {
+  queueBranchTests(board);
   for (const n of boardNotices(noticeSeen, board)) notify(n);
   const before = history.length;
   history = addHistory(history, board);
@@ -293,6 +310,7 @@ app.whenReady().then(async () => {
   try { history = JSON.parse(await readFile(HISTORY_FILE(), 'utf8')); if (!Array.isArray(history)) history = []; } catch { history = []; }
   const initialBoard = await loadBoard();
   history = addHistory(history, initialBoard); // önceki oturumdan bitmiş kartlar da sayılsın
+  for (const c of initialBoard) if (c.preTest === 'çalışıyor') { c.preTest = null; c.preTestAt = null; } // kapanırken süren dal testi yeniden çalışsın
   boardNotices(noticeSeen, initialBoard, { silent: true });
   voice = await loadVoice();
   admin = createAdmin({

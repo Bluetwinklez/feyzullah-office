@@ -20,6 +20,7 @@ release that closed each one is noted once it ships.
 | Opens a GitHub pull request from the task branch | ✅ | ✅ | ✅ | ◐ (via gh by request) | — | ✅ **PR aç** on the task board | Done (0.1.3) |
 | Starts work from a GitHub issue | ✅ | ✅ (resolver) | ✅ (Linear/GitHub) | ❌ | — | ✅ issue link or `owner/repo#N` in the command; the PR closes it | Done (0.1.5) |
 | Runs project tests after merge | ✅ | ✅ | ✅ | ◐ | — | ✅ npm, pytest, Cargo, Go, .NET, Gradle, Maven | Done (0.1.2) |
+| Runs project tests on the task branch before merge | ✅ | ✅ | ✅ | ◐ | — | ✅ automatic in the worktree; merge asks when they fail; result in the PR | Done (0.1.10) |
 | Repository instructions file (AGENTS.md, microagents, rules) | ✅ knowledge | ✅ microagents | ✅ rules | ✅ CLAUDE.md | — | ✅ every CLI specialist and the reviewer get the files their engine does not read itself | Done (0.1.4) |
 | Resume interrupted work after restart | ✅ | ✅ | ✅ (cloud) | ◐ (--resume) | — | ✅ one click; continues on the task's own branch | Done (0.1.6) |
 | Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ✅ tokens per task, daily and per-project totals; dollars only where the engine reports them (Claude) | Done (0.1.7) |

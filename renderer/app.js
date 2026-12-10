@@ -413,7 +413,8 @@ function renderBoard() {
         if (!r?.ok) { toast(`Fark alınamadı: ${r?.error ?? ''}`); return; }
         cardDiffs.set(t.id, r); renderBoard();
       };
-      const m = el('button', 'allow', '⤵ Dalı birleştir'); m.title = `${t.branch} → deponun o anki dalı`; m.onclick = () => act('merge', 'Birleştirildi');
+      const m = el('button', 'allow', '⤵ Dalı birleştir'); m.title = `${t.branch} → deponun o anki dalı`;
+      m.onclick = () => { if (t.preTest?.startsWith('BAŞARISIZ') && !window.confirm('Bu dalda testler kırık. Yine de birleştirilsin mi?')) return; act('merge', 'Birleştirildi'); };
       const x = el('button', 'deny', 'Dalı at'); x.dataset.test = 'discard'; x.onclick = () => act('discard', 'Dal silindi');
       const pr = el('button', null, t.prUrl ? '↗ PR\'ı aç' : '⇪ PR aç'); pr.dataset.test = 'pr';
       pr.title = t.prUrl ?? 'Dalı GitHub\'a iter ve çekme isteği açar (gh gerekir)';
@@ -421,6 +422,11 @@ function renderBoard() {
       btns.append(v, m, pr, x);
     }
     if (t.prUrl) c.append(el('div', 'dim', `⇪ PR: ${t.prUrl}`));
+    if (t.preTest && !t.merged && !t.discarded) {
+      const bad = t.preTest.startsWith('BAŞARISIZ');
+      c.append(el('div', `ptest ${bad ? 'bad' : t.preTest.startsWith('geçti') ? 'ok' : ''}`, `🧪 Dalda test: ${t.preTest}`));
+      if (bad && t.preTestTail) c.append(el('pre', 'stat', t.preTestTail));
+    }
     if (t.merged) c.append(el('div', 'dim', t.reverted ? '↶ birleştirme geri alındı' : `✓ dal birleştirildi${t.mergeCommit ? ` (${t.mergeCommit})` : ''}`));
     if (t.merged && t.postTest) {
       const bad = t.postTest.startsWith('BAŞARISIZ');
@@ -444,6 +450,7 @@ const SETTINGS = [
   ['review', '🧐', 'Reality Checker', 'Uzman işini kontrol eder, gerekirse geri gönderir'],
   ['limitGuard', '🛡️', 'Limit koruması', 'Claude %90\'ı geçince Claude\'a iş verilmez'],
   ['gitBranches', '🌿', 'Görev başına git dalı', 'Git deposundaki işler ayrı çalışma ağacında'],
+  ['preMergeTests', '🧪', 'Birleştirmeden önce test', 'Dalın işleri bitince projenin testleri dalda çalışır'],
   ['codexNetwork', '🌐', 'Codex ağ erişimi', 'Kum havuzunda internet (npm install vb.); yazma yine yalnız iş klasörü'],
   ['caveman', '✂️', 'caveman üslubu', 'Codex/agy cevapları kısa (yeniden açınca)'],
   ['notify', '🔔', 'Bildirim', 'Görev bitince / izin istenince'],

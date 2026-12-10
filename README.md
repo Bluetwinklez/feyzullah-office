@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.9, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.10, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -193,6 +193,8 @@ Uncommitted changes in your original working directory are not part of the new w
 
 Merge checks reject tracked, uncommitted changes. If a merge conflicts, Ofis attempts to abort it and reports the conflict for manual resolution.
 
+**Before merging,** once no task on a branch is still running, Ofis saves the branch and runs the project's tests in its worktree, one branch at a time. The card shows **🧪 Dalda test** (tests on the branch) with the result and, when they fail, the last lines of output; a notification is sent too. **Dalı birleştir** asks for confirmation when the branch's tests fail, and a pull request opened with **PR aç** states the result. The tests run again when more work on the branch finishes. Turn this off with **Birleştirmeden önce test** in Settings.
+
 After a merge, Ofis runs the project's tests in the original repository. It detects, in this order: an npm `test` script (installing missing dependencies first), pytest (`pytest.ini`, `conftest.py`, or pytest settings in `pyproject.toml`, `setup.cfg`, or `tox.ini`), Cargo, Go modules, .NET (`*.sln`, `*.csproj`), the Gradle wrapper, and Maven. The task card shows which tool ran. The tool itself must be installed and on PATH. A failing post-merge test is reported; it does not automatically undo the merge.
 
 Old worktrees are eligible for cleanup after seven days, while active tasks are excluded. Cleanup removes a worktree only after saving succeeds and retains its branch. Failed saves leave pending files in place. Retained branches remain available for diff, merge, or discard after the worktree is removed. Keep normal project backups; cleanup is not a backup mechanism.
@@ -305,6 +307,7 @@ Open **⚙️ Ayarlar**. The following workflow options are enabled by default:
 | Reality Checker | Reviews specialist results |
 | Limit guard | Reduces Claude assignments near the reported usage limit |
 | Git branch per task | Attempts separate worktrees for eligible repositories |
+| Tests before merging | Runs the project's tests in a task branch's worktree when its work finishes |
 | Codex network access | Enables network access within Codex's workspace-write configuration |
 | Caveman style | Adds concise response instructions for Codex/agy |
 | Notifications and speech | Announces supported task and permission events |

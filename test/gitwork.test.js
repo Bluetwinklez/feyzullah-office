@@ -297,3 +297,20 @@ test('openPullRequest: bekleyen işi kaydeder, dalı iter, gh ile PR açar; aç�
   assert.match(noGh.error, /gh\) bulunamadı/);
   await removeWorktree({ ...p, deleteBranch: true, force: true });
 });
+
+test('killTreeWin: ebeveyni ölmüş (yetim) torun da öldürülür', { skip: process.platform !== 'win32', timeout: 30_000 }, async () => {
+  const { killTreeWin } = await import('../src/gitwork.js');
+  const { spawn } = await import('node:child_process');
+  // Ebeveyn bir torun başlatıp hemen çıkar: torun yetim kalır (taskkill /T onu artık görmez).
+  const parent = spawn(process.execPath, ['-e', "const c=require('child_process').spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore',detached:true});c.unref();console.log(c.pid);setTimeout(()=>process.exit(0),300)"], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  let out = '';
+  parent.stdout.on('data', (c) => { out += c; });
+  await new Promise((r) => parent.on('close', r));
+  const orphan = Number(out.trim());
+  const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+  assert.ok(alive(orphan), 'torun ebeveynden sonra yaşıyor');
+  const killed = await killTreeWin(parent.pid, { rounds: 2, gapMs: 100 });
+  assert.ok(killed.includes(orphan));
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(alive(orphan), false);
+});

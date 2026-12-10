@@ -458,11 +458,24 @@ const SETTINGS = [
   ['events', '🍕', 'Ofis olayları', 'Pizza, kedi, elektrik dalgalanması'],
   ['dailyReport', '🗓️', 'Günlük rapor', 'Akşam özeti telefona ve bildirim olarak'],
 ];
+// Günlük bütçe: dolar ve token sınırı (0 = sınırsız); doluysa yeni komut kabul edilmez.
+function budgetRow(s) {
+  const row = el('div', 'tg');
+  const b = el('div', 'tg-b');
+  b.append(el('div', 'tg-t', 'Günlük bütçe'), el('div', 'dim', cfg.budget?.text ? `${cfg.budget.text} · dolunca yeni komut alınmaz` : 'Dolar ve/veya token sınırı (0 = sınırsız); dolunca yeni komut alınmaz'));
+  const num = (key, title, step) => {
+    const i = el('input'); i.type = 'number'; i.min = 0; i.step = step; i.value = s[key] ?? 0; i.title = title; i.className = 'budget-in';
+    i.onchange = async () => { const v = Math.max(0, Number(i.value) || 0); const r = await api.setConfig(key, key === 'dailyBudgetTokens' ? Math.round(v) : v); if (!r?.ok) toast(`Kaydedilemedi: ${r?.error ?? ''}`); };
+    return i;
+  };
+  row.append(el('span', 'tg-ic', '💰'), b, num('dailyBudgetUsd', 'Dolar ($)', '0.5'), num('dailyBudgetTokens', 'Token', '100000'));
+  return row;
+}
 function renderSettings() {
   $('settingsPanel').hidden = panel !== 'settings';
   if (panel !== 'settings') return;
   const s = cfg.settings ?? {};
-  $('sList').replaceChildren(...SETTINGS.map(([key, icon, title, sub]) => {
+  const rows = SETTINGS.map(([key, icon, title, sub]) => {
     const row = el('div', 'tg');
     const b = el('div', 'tg-b'); b.append(el('div', 'tg-t', title), el('div', 'dim', sub));
     const sw = el('button', `switch${s[key] !== false ? ' on' : ''}`);
@@ -476,7 +489,9 @@ function renderSettings() {
     }
     row.append(sw);
     return row;
-  }));
+  });
+  rows.push(budgetRow(s));
+  $('sList').replaceChildren(...rows);
 }
 $('sClose').onclick = () => showPanel(null);
 

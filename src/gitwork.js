@@ -216,6 +216,29 @@ export async function detectTestCommand(dir) {
  * Birleştirme sonrası test: projenin test komutu bulunursa (gerekirse önce bağımlılık kurulumu) çalışır.
  * Dönüş: { ran, ok, tool, tail } — tail: çıktının son satırları.
  */
+/** pids'in (ölmüş olsalar da) doğrudan çocukları — Windows. */
+function childrenOfWin(pids) {
+  const list = [...pids].map(Number).filter(Number.isInteger).join(',');
+  const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', `Get-CimInstance Win32_Process | Where-Object { @(${list}) -contains $_.ParentProcessId } | ForEach-Object { $_.ProcessId }`], { windowsHide: true, encoding: 'utf8', timeout: 15_000 });
+  return String(r.stdout ?? '').split(/\s+/).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+}
+
+/**
+ * Süreç ağacını öldürür (Windows). taskkill /T yalnız o anki ağacı görür: tam o sırada başlayan bir torun
+ * (npm → cmd → node) yetim kalıp çıktı borusunu açık tutabilir. Bu yüzden bilinen süreçlerin çocukları,
+ * ebeveynleri ölmüş olsa da, birkaç tur aranıp öldürülür.
+ */
+export async function killTreeWin(pid, { rounds = 4, gapMs = 300 } = {}) {
+  const known = new Set([Number(pid)]);
+  spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true });
+  for (let i = 0; i < rounds; i++) {
+    await new Promise((r) => setTimeout(r, gapMs));
+    const fresh = childrenOfWin(known).filter((p) => !known.has(p));
+    for (const p of fresh) { known.add(p); spawnSync('taskkill', ['/PID', String(p), '/T', '/F'], { windowsHide: true }); }
+  }
+  return [...known];
+}
+
 export async function runProjectTests(dir, { timeoutMs = 5 * 60_000 } = {}) {
   const found = await detectTestCommand(dir);
   if (!found) return { ran: false };
@@ -229,7 +252,7 @@ export async function runProjectTests(dir, { timeoutMs = 5 * 60_000 } = {}) {
     const timer = setTimeout(() => {
       timedOut = true;
       add('\n(zaman aşımı)');
-      if (process.platform === 'win32' && child.pid) spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true });
+      if (process.platform === 'win32' && child.pid) killTreeWin(child.pid).catch(() => {});
       else {
         try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
       }

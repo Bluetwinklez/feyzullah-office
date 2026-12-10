@@ -445,3 +445,16 @@ dialog .row input, dialog .row select { flex: 1; }
 .rep-day i { display: block; flex-shrink: 0; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--accent); }
 .rep-proj { display: flex; flex-shrink: 0; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .resume-bar button { flex-shrink: 0; white-space: nowrap; }
+/* Ofis düzenleyicisi */
+.edit-bar { position: absolute; left: 12px; right: 12px; bottom: 56px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(10, 14, 22, 0.88); border: 1px solid rgba(96, 165, 250, 0.35); z-index: 5; }
+.edit-bar[hidden] { display: none; }
+.edit-bar .ed-tool { width: 40px; height: 40px; padding: 2px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid transparent; }
+.edit-bar .ed-tool img { width: 36px; height: 36px; image-rendering: pixelated; }
+.edit-bar .ed-tool.on { border-color: #fde047; background: rgba(253, 224, 71, 0.15); }
+.edit-bar .ed-act { flex: 0 0 auto; width: auto; white-space: nowrap; }
+.edit-bar .ed-act:disabled { opacity: 0.4; }
+.edit-bar .ed-hint { flex: 1; min-width: 160px; font-size: 12px; }
+#editBtn.on { background: rgba(253, 224, 71, 0.2); }
+.stage.editing canvas { cursor: grab; }
+.stage.placing canvas { cursor: copy; }
+

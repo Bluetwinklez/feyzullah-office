@@ -29,7 +29,7 @@ release that closed each one is noted once it ships.
 | Phone / remote control | ✅ (Slack, web) | ✅ (web) | ✅ (web, Slack, mobile) | ✅ (Remote Control) | ❌ | ✅ bridge | — |
 | Desktop notifications and speech | ◐ | ❌ | ◐ | ◐ hooks | ❌ | ✅ | — |
 | Live pixel-art office showing agent state | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | — |
-| Editable office layout | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | Later |
+| Editable office layout | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ pin agents to desks, place decorations | Done (0.1.9) |
 | Shows external CLI sessions as characters | — | — | — | — | ✅ (transcripts) | ✅ (bridge) | — |
 | Reports: success rate, rounds, duration per specialist | ◐ | ❌ | ◐ | ❌ | ❌ | ✅ | — |
 | Self-updating installer | ✅ (SaaS) | ✅ (Docker/SaaS) | ✅ | ✅ | ✅ (Marketplace) | ✅ MSI + in-app updater (0.1.1) | — |

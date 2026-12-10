@@ -8,7 +8,7 @@ import { bridgeStarter, createBridgeClient } from './src/bridge-client.js';
 import { appRoot, dataDir, loadConfig, saveConfig, SETTING_KEYS } from './src/config.js';
 import { demoBoard, demoSnapshot } from './src/demo.js';
 import { agentDetails, buildOffice, newMemory, withApiAgents } from './src/office-model.js';
-import { createAgentRunner } from './src/agents/runner.js';
+import { ADMIN_DESK, createAgentRunner, PROMPT_DESK } from './src/agents/runner.js';
 import { createAgentStore } from './src/agents/store.js';
 import { ADMIN_PERSONA, createAdmin, promptMasterPersona } from './src/agents/admin.js';
 import { loadCaveman, RE_ID, RE_PERSONA } from './src/agents/personas.js';
@@ -29,6 +29,7 @@ import { resolve as resolvePath, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { CHECK_EVERY_MS, createUpdater, installCommand } from './src/updater.js';
 import { launchAction } from './src/launch.js';
+import { normalizeLayout } from './src/layout.js';
 
 // Masa sayısı sahneye göre: piksel (düz) ofiste 12, diğerlerinde 10 (renderer/image-scene.js).
 const deskCount = () => (config.theme === 'real' ? 10 : 12);
@@ -209,10 +210,10 @@ function schedulePush() {
 function push() {
   if (!win || win.isDestroyed()) return;
   const all = merged();
-  const office = buildOffice(all, { memory, desks: deskCount(), restMs: config.restMinutes * 60_000 });
+  const office = buildOffice(all, { memory, desks: deskCount(), restMs: config.restMinutes * 60_000, pins: config.officeLayout?.pins ?? null });
   // Uzman kimlik metinleri uzun: pencereye yalnız API ajanlarının talimatı gider.
   const agents = (agentStore?.list() ?? []).map((a) => (a.engine === 'api' ? a : { ...a, system: '' }));
-  win.webContents.send('office', { online, office, agents, stats: Object.fromEntries(statsMap()), costs: process.env.OFIS_DEMO === '1' ? costReport([], demoBoard()) : costReport(history, admin?.board() ?? []), board: process.env.OFIS_DEMO === '1' ? demoBoard() : admin?.board() ?? [], usage: usage ? { ...usage.get(), down: agentRunner?.downEngines() ?? {} } : null, config: { demo: process.env.OFIS_DEMO === '1', demoPanel: process.env.OFIS_PANEL || null, lat: config.lat, lon: config.lon, pack: config.pack, theme: config.theme, settings: Object.fromEntries([...SETTING_KEYS, 'reportHour'].map((k) => [k, config[k]])), savedCommands: config.savedCommands ?? [] }, schedule: schedule?.list() ?? [] });
+  win.webContents.send('office', { online, office, agents, stats: Object.fromEntries(statsMap()), costs: process.env.OFIS_DEMO === '1' ? costReport([], demoBoard()) : costReport(history, admin?.board() ?? []), board: process.env.OFIS_DEMO === '1' ? demoBoard() : admin?.board() ?? [], usage: usage ? { ...usage.get(), down: agentRunner?.downEngines() ?? {} } : null, config: { demo: process.env.OFIS_DEMO === '1', demoPanel: process.env.OFIS_PANEL || null, lat: config.lat, lon: config.lon, pack: config.pack, theme: config.theme, settings: Object.fromEntries([...SETTING_KEYS, 'reportHour'].map((k) => [k, config[k]])), savedCommands: config.savedCommands ?? [], officeLayout: config.officeLayout ?? null, desks: deskCount(), reservedDesks: [ADMIN_DESK, PROMPT_DESK] }, schedule: schedule?.list() ?? [] });
   if (selected) win.webContents.send('details', agentDetails(all, selected));
 }
 
@@ -404,6 +405,8 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('config:set', async (_e, { key, value }) => {
     try {
+      // Ofis düzeni: masa sayısı ve ayrılmış masalar (yönetici, Prompt Master) burada bilinir.
+      if (key === 'officeLayout') value = normalizeLayout(value, { desks: deskCount(), reserved: [ADMIN_DESK, PROMPT_DESK] });
       const r = await saveConfig({ [String(key)]: value });
       if (r.ok) { config[key] = value; schedulePush(); }
       return r;

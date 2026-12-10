@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.8, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.9, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -215,6 +215,16 @@ The **⟳** control and periodic Git synchronization reconcile supported changes
 Agent details show available task information, outputs, and actions. Permission requests associated with supported CLI/bridge sessions can be approved or rejected there.
 
 
+### Arrange the office
+
+Click **✏️** at the top of the office view to edit it. A toolbar opens and every desk shows a numbered ring.
+
+- **Pin an agent to a desk:** drag the character onto a desk ring. When that agent works, it always sits there, and no one else gets that desk while the agent is in the office. Drop the agent anywhere else to remove the pin. The Manager and Prompt Master desks are reserved.
+- **Decorate:** pick an item (plant, tall plant, lamp, coffee machine, cat, poster, boxes, trophy, whiteboard, beanbag) and click the office to place it. Drag to move it, **⇋ Çevir** flips it, **🗑 Sil** or `Delete` removes it. Items are drawn in depth order with the characters.
+- **↺ Sıfırla** removes all items and pins; **✓ Bitti** or `Esc` leaves edit mode.
+
+The layout is saved as `officeLayout` in `ofis.json` and positions are stored relative to the office picture, so they survive window resizes. Editing is available in the picture-based offices (pixel and realistic).
+
 ### Keyboard shortcuts
 
 | Shortcut | Action |
@@ -418,7 +428,7 @@ Remove-Item Env:OFIS_DEMO
 Remove-Item Env:OFIS_SNAPSHOT
 ```
 
-Snapshot mode captures the window after a short delay and exits. Set `OFIS_PANEL` to open a view first: `tasks` or `reports` for the center views, or a side panel such as `board`. `OFIS_SNAPSHOT_MS` changes the delay (default 5000 ms).
+Snapshot mode captures the window after a short delay and exits. Set `OFIS_PANEL` to open a view first: `tasks` or `reports` for the center views, `edit` for the office editor, or a side panel such as `board`. `OFIS_SIZE=1400x860` fixes the window size. `OFIS_SNAPSHOT_MS` changes the delay (default 5000 ms).
 
 Demo mode populates the interface with sample data, disables the external bridge connection, and rejects task dispatch. It still initializes local app state; use a separate data directory for a clean preview. Rejected scheduled commands remain queued for a later real session.
 

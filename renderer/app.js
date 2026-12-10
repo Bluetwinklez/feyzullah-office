@@ -6,6 +6,7 @@ import { drawCharacter, lookFor, loadPack } from './sprites.js';
 import { AGENT_COLORS, drawLabels, drawWorld, H, W } from './world.js';
 import { createImageScene, loadCast, loadOfficeImage } from './image-world.js';
 import { PIXEL2, REAL } from './image-scene.js';
+import { createEditor } from './editor.js';
 import { createEvents } from './events.js';
 import { PRESETS, presetFor } from '../src/agents/presets.js';
 
@@ -109,7 +110,7 @@ view.addEventListener('wheel', (ev) => {
   setZoom(view_.zoom * (ev.deltaY < 0 ? 1.15 : 1 / 1.15), at);
 }, { passive: false });
 let drag = null; // sürükleme tıklamayı bastırır
-view.addEventListener('pointerdown', (ev) => { if (view_.zoom > 1) drag = { x: ev.clientX, y: ev.clientY, px: view_.panX, py: view_.panY, moved: false }; });
+view.addEventListener('pointerdown', (ev) => { if (view_.zoom > 1 && !editor?.editing) drag = { x: ev.clientX, y: ev.clientY, px: view_.panX, py: view_.panY, moved: false }; });
 window.addEventListener('pointermove', (ev) => {
   if (!drag) return;
   const dx = ev.clientX - drag.x; const dy = ev.clientY - drag.y;
@@ -132,7 +133,7 @@ function frame(now) {
   for (const a of list) a.actor = scene.advance(a.actor, a.agent, a.index, t, a.seed, dt);
   const t0 = performance.now();
   const events = officeEvents.tick(t, cfg.settings?.events !== false);
-  scene.draw(wctx, { t, counts: office.counts, actors: list, pack, light: daylight(t, cfg.lat, cfg.lon), selectedKey, events });
+  scene.draw(wctx, { t, counts: office.counts, actors: list, pack, light: daylight(t, cfg.lat, cfg.lon), selectedKey, events, ...(editor?.drawState() ?? {}) });
   perf.n++; perf.ms += performance.now() - t0;
   if (perf.n === 200) console.log(`ofis çizimi: ortalama ${(perf.ms / perf.n).toFixed(2)} ms/kare`);
   vctx.imageSmoothingEnabled = false;
@@ -653,10 +654,18 @@ function actorAt(ev) {
   }
   return best;
 }
+// Ofis düzenleyicisi: süs eşyaları ve ajan → masa sabitleme (ayar: officeLayout).
+const toWorld = (ev) => { const r = view.getBoundingClientRect(); return [((ev.clientX - r.left) * geom.dpr - geom.ox) / geom.scale, ((ev.clientY - r.top) * geom.dpr - geom.oy) / geom.scale]; };
+const editor = createEditor({
+  view, stage: $('stage'), bar: $('editBar'), button: $('editBtn'), getScene: () => scene, toWorld, actorAt,
+  agentName: (key) => office.agents.find((a) => a.key === key)?.name ?? apiAgents.find((a) => `api:${a.id}` === key)?.name ?? 'Ajan',
+  save: (layout) => api.setConfig('officeLayout', layout),
+  toast,
+});
 view.addEventListener('mousemove', (ev) => { hoveredKey = actorAt(ev)?.agent.key ?? null; });
 view.addEventListener('mouseleave', () => { hoveredKey = null; });
 view.addEventListener('click', (ev) => {
-  if (drag?.moved) return;
+  if (drag?.moved || editor.editing) return;
   const a = actorAt(ev);
   if (!a && boardAt(ev)) { showPanel('board'); return; }
   select(a?.agent.key ?? null);
@@ -1150,8 +1159,9 @@ $('dRemove').onclick = async () => {
 api.onOffice((msg) => {
   office = msg.office;
   cfg = msg.config ?? cfg;
+  editor.sync(cfg);
   if (cfg.demo && !demoEvents) { demoEvents = true; officeEvents.start('pizza', Date.now()); officeEvents.start('cat', Date.now()); }
-  if (cfg.demoPanel && !demoPanelShown) { demoPanelShown = true; setTimeout(() => (['tasks', 'reports'].includes(cfg.demoPanel) ? setView(cfg.demoPanel) : showPanel(cfg.demoPanel)), 500); }
+  if (cfg.demoPanel && !demoPanelShown) { demoPanelShown = true; setTimeout(() => (cfg.demoPanel === 'edit' ? $('editBtn').click() : ['tasks', 'reports'].includes(cfg.demoPanel) ? setView(cfg.demoPanel) : showPanel(cfg.demoPanel)), 500); }
   online = msg.online;
   apiAgents = msg.agents ?? [];
   board = msg.board ?? [];

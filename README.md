@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.6, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.7, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -208,7 +208,7 @@ The **⟳** control and periodic Git synchronization reconcile supported changes
 | **Genel bakış** — Overview | Check usage indicators, task counts, and recent activity |
 | **Görevler** — Tasks | See work in progress, review, completed, and problem states |
 | **Görev panosu** — Task board | Inspect reviews, cancel/restart tasks, and manage branches |
-| **Raporlar** — Reports | Inspect task success, token usage, duration, and specialist statistics |
+| **Raporlar** — Reports | Inspect task success, token usage, duration, and specialist statistics; tokens and cost for each of the last seven days and for each project |
 | **Ajan ekle** — Add agent | Hire catalog specialists or create custom agents |
 | **Ayarlar** — Settings | Configure workflow, notifications, and office behavior |
 
@@ -254,6 +254,10 @@ Provider presets include Anthropic, OpenAI, Gemini, OpenRouter, Groq, DeepSeek, 
 Use a model identifier supported by your provider and account. Preset suggestions are not a guarantee of model availability or endpoint compatibility.
 
 **API agents are conversational:** they do not have a file-editing or shell tool loop. Use CLI agents for repository changes. Local Ollama and LM Studio servers can run without an API key when configured with a compatible endpoint.
+
+### Cost reports
+
+Each task card records the tokens its specialist, reviewer, and fixer used. Claude reports a dollar cost; Codex and Antigravity report tokens only, so dollar totals cover Claude work. **Raporlar** adds these up per day for the last seven days and per project (the repository or task folder name). Completed tasks are kept in `ofis-history.json`, so totals survive restarts; tasks recorded before version 0.1.7 have no usage in the history.
 
 ## Usage limits and scheduling
 
@@ -404,7 +408,7 @@ Remove-Item Env:OFIS_DEMO
 Remove-Item Env:OFIS_SNAPSHOT
 ```
 
-Snapshot mode captures the window after a short delay and exits.
+Snapshot mode captures the window after a short delay and exits. Set `OFIS_PANEL` to open a view first: `tasks` or `reports` for the center views, or a side panel such as `board`. `OFIS_SNAPSHOT_MS` changes the delay (default 5000 ms).
 
 Demo mode populates the interface with sample data, disables the external bridge connection, and rejects task dispatch. It still initializes local app state; use a separate data directory for a clean preview. Rejected scheduled commands remain queued for a later real session.
 

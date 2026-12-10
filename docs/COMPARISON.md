@@ -22,7 +22,7 @@ release that closed each one is noted once it ships.
 | Runs project tests after merge | ✅ | ✅ | ✅ | ◐ | — | ✅ npm, pytest, Cargo, Go, .NET, Gradle, Maven | Done (0.1.2) |
 | Repository instructions file (AGENTS.md, microagents, rules) | ✅ knowledge | ✅ microagents | ✅ rules | ✅ CLAUDE.md | — | ✅ every CLI specialist and the reviewer get the files their engine does not read itself | Done (0.1.4) |
 | Resume interrupted work after restart | ✅ | ✅ | ✅ (cloud) | ◐ (--resume) | — | ✅ one click; continues on the task's own branch | Done (0.1.6) |
-| Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ◐ tokens per task, dollars only for Claude; no totals per day or project | Planned (6) |
+| Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ✅ tokens per task, daily and per-project totals; dollars only where the engine reports them (Claude) | Done (0.1.7) |
 | Usage-limit guard and automatic engine fallback | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | — |
 | Scheduled commands (time or "when limits reopen") | ◐ | ❌ | ❌ | ◐ (cloud schedules) | ❌ | ✅ | — |
 | Permission requests approved from the UI | ✅ | ✅ | ◐ | ✅ (terminal) | ❌ | ✅ (bridge sessions) | — |
@@ -43,7 +43,7 @@ release that closed each one is noted once it ships.
 3. ✅ 0.1.4 — **Repository instructions** — share `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and Copilot instructions across engines.
 4. ✅ 0.1.5 — **Task from a GitHub issue** — paste an issue URL or `owner/repo#N` into the command box.
 5. ✅ 0.1.6 — **Resume interrupted tasks** — offer to re-queue tasks that were active when Ofis closed.
-6. **Cost totals** per day and per project in Reports, from the per-task usage already recorded.
+6. ✅ 0.1.7 — **Cost totals** per day and per project in Reports, from the per-task usage already recorded.
 
 Sources: [Pixel Agents](https://github.com/pablodelucca/pixel-agents),
 [Cursor cloud agents release notes](https://cursor.com/docs/release-notes/cloud-agents.md),

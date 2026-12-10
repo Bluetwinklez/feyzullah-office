@@ -30,7 +30,7 @@ export async function loadConfig(dir = dataDir()) {
 }
 
 /** Arayüzden değiştirilebilen ayarlar (açık/kapalı) ve rapor saati. Başka anahtar yazılmaz. */
-export const SETTING_KEYS = ['promptMaster', 'review', 'limitGuard', 'gitBranches', 'codexNetwork', 'caveman', 'notify', 'speak', 'events', 'dailyReport'];
+export const SETTING_KEYS = ['promptMaster', 'review', 'limitGuard', 'gitBranches', 'codexNetwork', 'caveman', 'notify', 'speak', 'events', 'dailyReport', 'preMergeTests'];
 
 export async function saveConfig(patch, dir = dataDir()) {
   for (const [k, v] of Object.entries(patch ?? {})) {

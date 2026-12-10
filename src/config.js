@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeLayout } from './layout.js';
+import { budgetError } from './budget.js';
 
 export const appRoot = fileURLToPath(new URL('..', import.meta.url));
 export const dataDir = () => process.env.FEYZULLAH_HOME || join(homedir(), '.feyzullah');
@@ -36,6 +37,7 @@ export async function saveConfig(patch, dir = dataDir()) {
   for (const [k, v] of Object.entries(patch ?? {})) {
     if (k === 'savedCommands') { if (!Array.isArray(v) || v.length > 30 || v.some((x) => typeof x !== 'string' || !x.trim() || x.length > 2000)) return { ok: false, error: 'kayıtlı komutlar: en fazla 30 metin' }; continue; }
     if (k === 'officeLayout') { try { normalizeLayout(v); } catch (err) { return { ok: false, error: `ofis düzeni: ${err.message}` }; } continue; }
+    if (k === 'dailyBudgetUsd' || k === 'dailyBudgetTokens') { const e = budgetError(k, v); if (e) return { ok: false, error: e }; continue; }
     if (k === 'reportHour') { if (!Number.isInteger(v) || v < 0 || v > 23) return { ok: false, error: 'saat 0-23 olmalı' }; continue; }
     if (!SETTING_KEYS.includes(k)) return { ok: false, error: `ayar değiştirilemez: ${k}` };
     if (typeof v !== 'boolean') return { ok: false, error: `${k}: açık/kapalı olmalı` };

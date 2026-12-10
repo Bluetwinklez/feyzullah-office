@@ -29,6 +29,7 @@ import { resolve as resolvePath, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { CHECK_EVERY_MS, createUpdater, installCommand } from './src/updater.js';
 import { launchAction } from './src/launch.js';
+import { budgetNotice, budgetState } from './src/budget.js';
 import { branchesToTest, createTestQueue, preTestFields } from './src/branch-tests.js';
 import { normalizeLayout } from './src/layout.js';
 
@@ -87,8 +88,20 @@ let historyTimer = null;
 const statsMap = () => expertStats(history);
 
 /** Kullanıcı komutu: önce Prompt Master net prompta çevirir, sonra yönetici dağıtır (direct: doğrudan yöneticiye). */
+/** Bugünkü harcama ve günlük sınır (ayarlarda; 0 = sınırsız). */
+const budget = () => budgetState(costReport(history, admin?.board() ?? []), { usd: config.dailyBudgetUsd ?? 0, tokens: config.dailyBudgetTokens ?? 0 });
+const budgetSeen = {};
+function checkBudget() {
+  const b = budget();
+  const n = budgetNotice(b, budgetSeen, new Date().toDateString());
+  if (n === 'warn') notify({ title: 'Günlük bütçenin %80\'i doldu', body: b.text });
+  if (n === 'over') notify({ title: 'Günlük bütçe doldu', body: `${b.text}. Yeni komutlar yarına kadar kabul edilmez; zamanlanmış komutlar bekler.`, speak: 'Günlük bütçe doldu.' });
+  return b;
+}
 function dispatch(text, { direct = false } = {}) {
   if (process.env.OFIS_DEMO === '1') return { ok: false, error: 'demo modunda gerçek görev çalıştırılmaz' };
+  const b = checkBudget();
+  if (b.level === 'over') return { ok: false, error: `günlük bütçe doldu (${b.text}); Ayarlar'dan sınırı değiştirebilirsin` };
   const t = String(text ?? '').trim().slice(0, 8000);
   if (!t) return { ok: false, error: 'boş komut' };
   // GitHub issue geçiyorsa önce issue okunur, komut onunla genişletilip sonra gönderilir.
@@ -170,6 +183,7 @@ function queueBranchTests(board) {
 }
 function onBoard(board) {
   queueBranchTests(board);
+  if (admin) checkBudget();
   for (const n of boardNotices(noticeSeen, board)) notify(n);
   const before = history.length;
   history = addHistory(history, board);
@@ -230,7 +244,7 @@ function push() {
   const office = buildOffice(all, { memory, desks: deskCount(), restMs: config.restMinutes * 60_000, pins: config.officeLayout?.pins ?? null });
   // Uzman kimlik metinleri uzun: pencereye yalnız API ajanlarının talimatı gider.
   const agents = (agentStore?.list() ?? []).map((a) => (a.engine === 'api' ? a : { ...a, system: '' }));
-  win.webContents.send('office', { online, office, agents, stats: Object.fromEntries(statsMap()), costs: process.env.OFIS_DEMO === '1' ? costReport([], demoBoard()) : costReport(history, admin?.board() ?? []), board: process.env.OFIS_DEMO === '1' ? demoBoard() : admin?.board() ?? [], usage: usage ? { ...usage.get(), down: agentRunner?.downEngines() ?? {} } : null, config: { demo: process.env.OFIS_DEMO === '1', demoPanel: process.env.OFIS_PANEL || null, lat: config.lat, lon: config.lon, pack: config.pack, theme: config.theme, settings: Object.fromEntries([...SETTING_KEYS, 'reportHour'].map((k) => [k, config[k]])), savedCommands: config.savedCommands ?? [], officeLayout: config.officeLayout ?? null, desks: deskCount(), reservedDesks: [ADMIN_DESK, PROMPT_DESK] }, schedule: schedule?.list() ?? [] });
+  win.webContents.send('office', { online, office, agents, stats: Object.fromEntries(statsMap()), costs: process.env.OFIS_DEMO === '1' ? costReport([], demoBoard()) : costReport(history, admin?.board() ?? []), board: process.env.OFIS_DEMO === '1' ? demoBoard() : admin?.board() ?? [], usage: usage ? { ...usage.get(), down: agentRunner?.downEngines() ?? {} } : null, config: { demo: process.env.OFIS_DEMO === '1', demoPanel: process.env.OFIS_PANEL || null, lat: config.lat, lon: config.lon, pack: config.pack, theme: config.theme, settings: Object.fromEntries([...SETTING_KEYS, 'reportHour', 'dailyBudgetUsd', 'dailyBudgetTokens'].map((k) => [k, config[k]])), budget: process.env.OFIS_DEMO === '1' ? null : budget(), savedCommands: config.savedCommands ?? [], officeLayout: config.officeLayout ?? null, desks: deskCount(), reservedDesks: [ADMIN_DESK, PROMPT_DESK] }, schedule: schedule?.list() ?? [] });
   if (selected) win.webContents.send('details', agentDetails(all, selected));
 }
 
@@ -432,7 +446,7 @@ app.whenReady().then(async () => {
   });
   const repositoryActions = new Set();
   ipcMain.handle('board:action', async (_e, { id, action }) => {
-    if (action === 'retry') return admin.retry(String(id));
+    if (action === 'retry') { const b = checkBudget(); return b.level === 'over' ? { ok: false, error: `günlük bütçe doldu (${b.text})` } : admin.retry(String(id)); }
     if (action === 'cancel') return admin.cancel(String(id));
     const card = admin.board().find((t) => t.id === String(id));
     if (!card?.branch || !card.repo) return { ok: false, error: 'bu görevin git dalı yok' };
@@ -510,7 +524,7 @@ app.whenReady().then(async () => {
   };
   setTimeout(syncBoardGit, 5000);
   // Ofis kapanırken yarıda kalan görevleri sürdür: her biri önceki dalının üstünden (kopya duruyorsa).
-  ipcMain.handle('board:resume', () => (process.env.OFIS_DEMO === '1' ? { ok: false, error: 'demo modunda gerçek görev çalıştırılmaz' } : admin.resumeInterrupted()));
+  ipcMain.handle('board:resume', () => { if (process.env.OFIS_DEMO === '1') return { ok: false, error: 'demo modunda gerçek görev çalıştırılmaz' }; const b = checkBudget(); return b.level === 'over' ? { ok: false, error: `günlük bütçe doldu (${b.text})` } : admin.resumeInterrupted(); });
   {
     const cut = admin.interrupted().length;
     if (cut && process.env.OFIS_DEMO !== '1') setTimeout(() => notify({ title: `${cut} görev yarıda kaldı`, body: 'Ofis kapanırken sürüyorlardı. Görev panosundaki "Yarıda kalanları sürdür" ile kaldıkları daldan devam ederler.' }), 5000);

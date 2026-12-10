@@ -458,3 +458,4 @@ dialog .row input, dialog .row select { flex: 1; }
 .stage.editing canvas { cursor: grab; }
 .stage.placing canvas { cursor: copy; }
 
+.tg .budget-in { width: 84px; margin-left: 6px; }

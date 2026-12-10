@@ -24,6 +24,7 @@ release that closed each one is noted once it ships.
 | Repository instructions file (AGENTS.md, microagents, rules) | ✅ knowledge | ✅ microagents | ✅ rules | ✅ CLAUDE.md | — | ✅ every CLI specialist and the reviewer get the files their engine does not read itself | Done (0.1.4) |
 | Resume interrupted work after restart | ✅ | ✅ | ✅ (cloud) | ◐ (--resume) | — | ✅ one click; continues on the task's own branch | Done (0.1.6) |
 | Cost / token accounting | ✅ ACUs | ✅ per conversation cost | ✅ | ◐ /cost | ❌ | ✅ tokens per task, daily and per-project totals; dollars only where the engine reports them (Claude) | Done (0.1.7) |
+| Daily spending limit | ✅ (ACU limits) | ◐ (per-conversation budget) | ✅ (usage limits) | ❌ | ❌ | ✅ dollars and/or tokens per day; new work stops at the limit | Done (0.1.11) |
 | Usage-limit guard and automatic engine fallback | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | — |
 | Scheduled commands (time or "when limits reopen") | ◐ | ❌ | ❌ | ◐ (cloud schedules) | ❌ | ✅ | — |
 | Permission requests approved from the UI | ✅ | ✅ | ◐ | ✅ (terminal) | ❌ | ✅ (bridge sessions) | — |

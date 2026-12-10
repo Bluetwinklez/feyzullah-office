@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.10, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.11, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -272,6 +272,10 @@ Use a model identifier supported by your provider and account. Preset suggestion
 ### Cost reports
 
 Each task card records the tokens its specialist, reviewer, and fixer used. Claude reports a dollar cost; Codex and Antigravity report tokens only, so dollar totals cover Claude work. **Raporlar** adds these up per day for the last seven days and per project (the repository or task folder name). Completed tasks are kept in `ofis-history.json`, so totals survive restarts; tasks recorded before version 0.1.7 have no usage in the history.
+
+### Daily budget
+
+In **Ayarlar**, **Günlük bütçe** (daily budget) takes a dollar limit, a token limit, or both; 0 means no limit. The limit counts today's task usage, the same numbers as the cost report. At 80% a notification warns once a day. When a limit is reached, Ofis refuses new commands, task restarts, and resuming interrupted tasks until the next day; scheduled commands stay queued and run once the day changes. Tasks already running are not stopped. Dollar figures exist only for engines that report cost (Claude), so set a token limit to cover Codex and Antigravity too.
 
 ## Usage limits and scheduling
 

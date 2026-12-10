@@ -489,3 +489,43 @@ test('tasks in different subdirectories of a shared repository run sequentially'
   await command;
   assert.deepEqual(events, ['fe:start', 'fe:end', 'rc:start', 'rc:end']);
 });
+
+test('yarıda kalan görev: açılışta "uygulama kapandı" olur, sürdürülünce eski dalın kopyasında devam eder', async () => {
+  const { INTERRUPTED } = await import('../src/agents/admin.js');
+  const prepared = [];
+  const runner = fakeRunner(() => 'bitti');
+  const saved = [
+    { id: 'a1', agentId: 'fe', name: 'Frontend Developer', title: 'Sayfa', task: 'C:/repo içinde sayfa yap', cwd: 'C:/repo', status: 'doing', branch: 'ofis/g1', repo: 'C:/repo', worktree: 'C:/wt/repo-g1', workdir: 'C:/wt/repo-g1' },
+    { id: 'a2', agentId: 'fe', name: 'Frontend Developer', title: 'Not', task: 'not yaz', status: 'review' },
+    { id: 'a3', agentId: 'fe', name: 'Frontend Developer', title: 'Eski', task: 'x', status: 'done' },
+  ];
+  const admin = createAdmin({ runner, adminId: () => 'admin', team: () => team, dirOk: () => true, board: saved,
+    exists: (p) => p === 'C:/wt/repo-g1', prepare: async (cwd) => { prepared.push(cwd); return { cwd: 'C:/wt/new', worktree: 'C:/wt/new', branch: 'ofis/new', repo: 'C:/repo' }; } });
+  assert.deepEqual(admin.board().map((t) => [t.id, t.status, t.error ?? null]), [['a1', 'failed', INTERRUPTED], ['a2', 'failed', INTERRUPTED], ['a3', 'done', null]]);
+  assert.deepEqual(admin.interrupted().map((t) => t.id), ['a1', 'a2']);
+  const r = admin.resumeInterrupted();
+  assert.deepEqual([r.ok, r.started, r.resumed], [true, 2, 1]);
+  assert.deepEqual(admin.interrupted(), [], 'sürdürülenler bir daha listelenmez');
+  await new Promise((res) => setTimeout(res, 20));
+  const first = runner.calls.find((c) => /sayfa yap/.test(c.text));
+  assert.equal(first.opts.cwd, 'C:/wt/repo-g1', 'eski kopyada çalışır');
+  assert.match(first.text, /yarıda kaldı[\s\S]*ofis\/g1/);
+  assert.match(first.text, /C:\/wt\/repo-g1 içinde sayfa yap/, 'görevdeki yol kopyanınkiyle değişir');
+  assert.deepEqual(prepared, [], 'yeni dal açılmaz');
+  const resumed = admin.board().find((t) => t.retryOf === 'a1');
+  assert.deepEqual([resumed.branch, resumed.resumed, resumed.resume], ['ofis/g1', true, null]);
+  assert.equal(admin.board().find((t) => t.id === 'a1').retriedBy, resumed.id);
+});
+
+test('yarıda kalan görevin kopyası silinmişse ya da dal birleştirilmişse yeni dalla baştan başlar', async () => {
+  const runner = fakeRunner(() => 'bitti');
+  const prepared = [];
+  const saved = [{ id: 'b1', agentId: 'fe', name: 'Frontend Developer', title: 'Sayfa', task: 'sayfa', cwd: 'C:/repo', status: 'doing', branch: 'ofis/g2', repo: 'C:/repo', worktree: 'C:/wt/gone', workdir: 'C:/wt/gone' }];
+  const admin = createAdmin({ runner, adminId: () => 'admin', team: () => team, dirOk: () => true, board: saved,
+    exists: () => false, prepare: async (cwd) => { prepared.push(cwd); return { cwd: 'C:/wt/new', worktree: 'C:/wt/new', branch: 'ofis/new', repo: 'C:/repo' }; } });
+  const r = admin.retry('b1');
+  assert.deepEqual([r.ok, r.resumed], [true, false]);
+  await new Promise((res) => setTimeout(res, 20));
+  assert.deepEqual(prepared, ['C:/repo']);
+  assert.equal(admin.board().find((t) => t.retryOf === 'b1').branch, 'ofis/new');
+});

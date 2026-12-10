@@ -301,6 +301,10 @@ function renderCenter() {
 // Tam ekran: yan paneller gizlenir, ofis büyür.
 $('fullBtn').onclick = () => { const on = document.querySelector('.app').classList.toggle('full'); $('fullBtn').classList.toggle('on', on); $('fullBtn').title = on ? 'Yan panelleri göster' : 'Tam ekran (yan panelleri gizle)'; requestAnimationFrame(resize); };
 $('btnAddAgent2').onclick = () => $('btnAddAgent').click();
+$('bResumeBtn').onclick = async () => {
+  const r = await api.resumeInterrupted();
+  toast(r?.ok ? `${r.started} görev sürdürülüyor${r.resumed ? ` (${r.resumed} tanesi kendi dalından)` : ''}` : `Olmadı: ${(r?.errors ?? [r?.error]).filter(Boolean).join('; ')}`);
+};
 $('btnSync').onclick = async () => { const r = await api.syncBoard(); toast(r?.ok ? (r.changed ? `${r.changed} kart güncellendi` : 'Pano zaten git ile uyumlu') : `Olmadı: ${r?.error ?? ''}`); };
 
 // ---- zamanlanmış komutlar (⏰): belli saatte ve/veya limitler açılınca yöneticiye gider ----
@@ -364,6 +368,9 @@ function renderBoard() {
   const tok = board.reduce((n, t) => n + (t.usage ? t.usage.in + t.usage.out : 0), 0);
   const cost = board.reduce((n, t) => n + (t.usage?.cost ?? 0), 0);
   $('bSub').textContent = `${active} yapılıyor · ${board.filter((t) => t.status === 'done').length} bitti · son ${board.length} görev${tok ? ` · ${fmtTok(tok)} token${cost ? ` · $${cost.toFixed(2)}` : ''}` : ''}`;
+  const cut = board.filter((t) => t.status === 'failed' && t.error === 'uygulama kapandı' && !t.retriedBy && t.task);
+  $('bResume').hidden = !cut.length;
+  $('bResumeText').textContent = `${cut.length} görev Ofis kapanırken yarıda kaldı; kaldıkları daldan sürdürülebilir.`;
   $('bList').replaceChildren(...[...board].reverse().map((t) => {
     const c = el('div', `card ${t.status}`);
     const top = el('div', 'c-top');
@@ -374,6 +381,7 @@ function renderBoard() {
     if (t.reviewSkipped) c.append(el('div', 'dim', `⚠ Reality Checker kontrolü atlandı: ${t.reviewSkipped}`));
     if (t.feedback && t.status !== 'done') c.append(el('div', 'dim', `Kontrol: ${t.feedback}`));
     if (t.error) c.append(el('div', 'dim', `Hata: ${t.error}`));
+    if (t.resumed) c.append(el('div', 'dim', '↻ yarıda kalan işin dalından sürdürüldü'));
     if (t.command) c.append(el('div', 'dim', `Komut: ${t.command}`));
     // Panodan yönetim: süren görev iptal, biten/başarısız görev yeniden başlatılır.
     const btns = el('div', 'c-btns');

@@ -3,6 +3,7 @@
 // derse iş geri bildirimle uzmana döner (en fazla MAX_ROUNDS tur). Sonuçlar yöneticiye döner, yönetici özet yazar.
 // Görevler panoda (board) "yapılıyor / kontrolde / düzeltiliyor / bitti" olarak izlenir.
 
+import { existsSync } from 'node:fs';
 export const ADMIN_PERSONA = `Sen "Yönetici"sin: bir yapay zekâ ajan ekibinin başındasın. Kullanıcı sana komut yazar.
 Görevin: komutu anla, işi parçalara böl ve her parçayı EN UYGUN uzmana ver. Ekipte uygun uzman yoksa katalogdan
 işe al; ekipte uzun süredir işi olmayan, bu işe yaramayan uzman varsa çıkar (ekibi küçük ve odaklı tut). Uzmanlar
@@ -31,6 +32,7 @@ const MAX_HIRES = 5;
 const MAX_ROUNDS = 2; // NEEDS WORK sonrası en fazla düzeltme turu
 const MAX_BOARD = 30;
 const ACTIVE = new Set(['doing', 'review', 'redo']);
+export const INTERRUPTED = 'uygulama kapandı';
 export const CHECKER_ID = 'testing-reality-checker';
 
 export function reviewPrompt(task, name, output, gitCopy = false) {
@@ -178,11 +180,11 @@ export function trimBoard(list) {
   return list.filter((t) => keep.has(t.id) || pending(t));
 }
 
-export function createAdmin({ runner, adminId, team, dirOk, catalog = () => [], hire = null, fire = null, isBusy = () => false, review = false, onBoard = () => {}, board: initialBoard = [], guard = () => false, prepare = null, taskLane = null, taskTimeoutMs = () => 45 * 60_000, afterRun = null, repoState = () => '', ensureDir = null, engineState = () => ({}) }) {
+export function createAdmin({ runner, adminId, team, dirOk, catalog = () => [], hire = null, fire = null, isBusy = () => false, review = false, onBoard = () => {}, board: initialBoard = [], guard = () => false, prepare = null, taskLane = null, taskTimeoutMs = () => 45 * 60_000, afterRun = null, repoState = () => '', ensureDir = null, engineState = () => ({}), exists = existsSync }) {
   // review ve guard işlev de olabilir (ayarlardan canlı değişir). guard() true: Claude limiti dolmak üzere.
   const reviewOn = () => (typeof review === 'function' ? review() : review);
   // Uygulama kapanırken yarım kalan kartlar bir daha ilerlemez.
-  let board = trimBoard(initialBoard).map((t) => (ACTIVE.has(t.status) ? { ...t, status: 'failed', error: 'uygulama kapandı' } : t));
+  let board = trimBoard(initialBoard).map((t) => (ACTIVE.has(t.status) ? { ...t, status: 'failed', error: INTERRUPTED } : t));
   let seq = board.length;
   const update = (task, fields) => {
     Object.assign(task, fields, { at: Date.now() });
@@ -223,7 +225,13 @@ export function createAdmin({ runner, adminId, team, dirOk, catalog = () => [], 
     const limit = taskTimeoutMs();
     const timer = limit > 0 ? setTimeout(() => { card.timedOut = true; card.cancelled = true; runner.cancel?.(card.runningId ?? card.agentId); }, limit) : null;
     try {
-      if (prepare && opts.cwd) {
+      if (card.resume) {
+        // Yarıda kalan görev: önceki denemenin dalında ve kopyasında, yapılmış işin üstünden sürer.
+        const p = card.resume;
+        opts = { cwd: p.workdir };
+        update(card, { branch: p.branch, workdir: p.workdir, repo: p.repo, worktree: p.worktree, resume: null, resumed: true });
+        task = `Not: bu görev daha önce yarıda kaldı (Ofis kapandı ya da iş kesildi). Önceki denemenin değişiklikleri git dalı ${p.branch} için ayrı çalışma kopyasında duruyor. Yalnızca şu klasörde çalış: ${p.workdir}\nÖnce klasördeki mevcut değişikliklere bak (git status, git diff, git log), yapılmış olanı yeniden yapma, kalanını tamamla. Asıl depo klasörüne (${card.cwd}) yazma; git commit / merge yapma, onları Ofis yapar.\n\n${swapPath(task, card.cwd, p.workdir)}`;
+      } else if (prepare && opts.cwd) {
         const p = await prepare(opts.cwd, card);
         if (p?.cwd) {
           opts = { cwd: p.cwd };
@@ -298,9 +306,24 @@ export function createAdmin({ runner, adminId, team, dirOk, catalog = () => [], 
       if (!old.task) return { ok: false, error: 'görev metni kayıtlı değil' };
       const ctx = { roster: [...team()], adminId: adminId() };
       if (!ctx.roster.some((a) => a.id === old.agentId)) return { ok: false, error: 'uzman artık ekipte değil' };
-      const card = addTask({ agentId: old.agentId, name: old.name, title: old.title, task: old.task, cwd: old.cwd ?? null, command: old.command, status: 'doing', retryOf: old.id });
+      // Kopyası diskte duran, birleştirilmemiş/atılmamış dal: yeni dal açılmaz, iş onun üstünden sürer.
+      const canResume = old.branch && old.repo && old.worktree && old.workdir && !old.merged && !old.discarded && exists(old.workdir)
+        && !board.some((t) => t.id !== old.id && t.branch === old.branch && t.repo === old.repo && ACTIVE.has(t.status));
+      const resume = canResume ? { branch: old.branch, repo: old.repo, worktree: old.worktree, workdir: old.workdir } : null;
+      const card = addTask({ agentId: old.agentId, name: old.name, title: old.title, task: old.task, cwd: old.cwd ?? null, command: old.command, status: 'doing', retryOf: old.id, resume });
+      update(old, { retriedBy: card.id });
       execute(card, ctx);
-      return { ok: true, id: card.id };
+      return { ok: true, id: card.id, resumed: Boolean(resume) };
+    },
+    /** Ofis kapanırken yarıda kalmış ve henüz yeniden başlatılmamış görevler. */
+    interrupted() {
+      return board.filter((t) => t.status === 'failed' && t.error === INTERRUPTED && !t.retriedBy && t.task);
+    },
+    /** Yarıda kalanların hepsini sürdürür (her biri kendi dalının üstünden, varsa). */
+    resumeInterrupted() {
+      const results = this.interrupted().map((t) => ({ id: t.id, ...this.retry(t.id) }));
+      const started = results.filter((r) => r.ok);
+      return { ok: started.length > 0 || results.length === 0, started: started.length, resumed: started.filter((r) => r.resumed).length, errors: results.filter((r) => !r.ok).map((r) => r.error) };
     },
     /** Süren görevi durdurur (uzmanın CLI süreci kapatılır). */
     cancel(cardId) {

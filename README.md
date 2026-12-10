@@ -10,7 +10,7 @@ It brings Claude Code, Codex, and Antigravity CLI sessions into one workspace, w
 
 > **Interface language:** Turkish. This guide uses English descriptions alongside the Turkish labels you will see in the app.
 >
-> **Project status:** Version 0.1.5, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
+> **Project status:** Version 0.1.6, installed by MSI or run from source. Native CLI discovery supports installation paths, PATH, and explicit executable overrides.
 
 ![Pixel-art office background used by Feyzullah Ofis](assets/office/ofis-oda-genis.png)
 
@@ -173,7 +173,7 @@ Each CLI reads its own instruction file: Claude reads `CLAUDE.md`, Codex reads `
 
 Manager-assigned tasks have a default 45-minute timeout, covering their execution and review cycle. The underlying agent runner also has a separate 60-minute limit per run; the task timeout can stop managed work earlier.
 
-On restart, task cards that were active when Ofis closed are marked as failed with an application-closed error. Saved session references do not automatically resume those tasks. Inspect existing changes and use the task board to restart work. Pending scheduled commands are stored separately and remain queued.
+On restart, task cards that were active when Ofis closed are marked as failed with an application-closed error (**uygulama kapandı**), and a notification says how many. The task board then shows **Yarıda kalanları sürdür** (Resume interrupted tasks). It restarts each one with the same specialist. When the task's worktree is still on disk and its branch was not merged or discarded, the work continues in that worktree on the same branch, and the specialist is told to check the existing changes and finish what is left. Otherwise the task starts again on a new branch. **↻ Yeniden başlat** on a single card behaves the same way. Pending scheduled commands are stored separately and remain queued.
 
 ## Git workflow
 
@@ -368,7 +368,7 @@ To reset state, move the data directory to a backup location while Ofis is close
 | Claude usage says **ölçülmedi** — not measured | Click **↻ ölç**, which makes a small request, or wait for a Claude session to report usage |
 | Task appears stuck | Inspect its output, then cancel/restart from the task board; managed tasks default to 45 minutes, with a separate 60-minute agent-run limit |
 | Agent is waiting for permission | Select the agent and inspect the available **İzin ver / Reddet** actions; some actions require the external bridge |
-| Task failed after restarting Ofis | Active tasks are marked failed on startup; inspect existing work, then restart from the task board |
+| Task failed after restarting Ofis | Active tasks are marked failed on startup; use **Yarıda kalanları sürdür** on the task board to continue them on their branches |
 | Task completed without a review | Check whether review was disabled, the Claude usage guard was active, or a checker was unavailable |
 | No Git branch on the card | Check the branch setting, repository HEAD, and worktree preparation; the task may be running in its assigned directory |
 | **PR açılamadı** — PR could not be opened | Check that the repository has an `origin` remote on GitHub, the branch has commits, and `gh auth status` succeeds |

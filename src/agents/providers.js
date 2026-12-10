@@ -74,9 +74,11 @@ async function geminiChat({ model, baseUrl, key, system, messages, onDelta, sign
 }
 
 async function anthropicChat({ model, baseUrl, key, system, messages, onDelta, signal, anthropicFactory }) {
+  // SDK 1.x anahtarı "Authorization: Bearer" ile yollar (Claude API ikisini de kabul eder). Kendi adresi
+  // verilmiş bir vekil/ağ geçidi çoğunlukla X-Api-Key okur: orada anahtar eskisi gibi X-Api-Key'de gider.
   const client = anthropicFactory
     ? anthropicFactory({ apiKey: key, baseURL: baseUrl || undefined })
-    : new Anthropic({ apiKey: key, ...(baseUrl ? { baseURL: baseUrl } : {}) });
+    : new Anthropic({ apiKey: key, ...(baseUrl ? { baseURL: baseUrl, defaultHeaders: { 'X-Api-Key': key, Authorization: null } } : {}) });
   const params = {
     model, max_tokens: 64000, messages,
     ...(system ? { system } : {}),

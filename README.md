@@ -159,11 +159,15 @@ Ofis reads up to three issues with `gh issue view` (title, description, and the 
 | Specialists | Implement, investigate, design, or test | Codex, agy, or Claude depending on role |
 | Reality Checker | Reviews results and requests corrections | Claude |
 
-The default workflow moves from clarification to planning, implementation, and review. Tasks targeting the same working directory run in sequence; tasks for different directories can run concurrently.
+The default workflow moves from clarification to planning, implementation, and review. Tasks in the same working directory or the same Git repository run in sequence; other tasks can run concurrently (see [shared repository task scheduling](#shared-repository-task-scheduling)).
 
 When Git worktrees are prepared, tasks from the same request in the same repository share a branch so later specialists can see earlier changes.
 
 Review has a bounded correction loop. The app can hand later corrections to a Claude specialist when one is available and the usage guard permits it. Review can be skipped when the Claude usage guard is active, review is disabled, or no checker is available; a completed status alone does not prove that an independent review ran. Inspect the card's review information, actual diff, and test results.
+
+### Shared repository task scheduling
+
+Tasks targeting the same Git repository, including different subdirectories, run in plan order because they share one task-group worktree. Tasks targeting separate repositories may run in parallel. This prevents specialists from overwriting each other's files or committing another task's unfinished changes.
 
 ### Project instruction files
 
@@ -475,9 +479,5 @@ Application code is released under the [MIT License](LICENSE).
 - Specialist catalogs are downloaded separately from [Agency Agents](https://github.com/msitarzewski/agency-agents) and [VoltAgent](https://github.com/VoltAgent/awesome-claude-code-subagents); consult their licenses.
 - MetroCity assets are optional and subject to their own license.
 - Claude, Codex, Antigravity, and other services retain their respective terms and trademarks.
-
-### Shared repository task scheduling
-
-Tasks targeting the same Git repository, including different subdirectories, run in plan order because they share one task-group worktree. Tasks targeting separate repositories may run in parallel. This prevents specialists from overwriting each other's files or committing another task's unfinished changes.
 
 [Security policy](SECURITY.md) · [Repository security audit](SECURITY_AUDIT.md)

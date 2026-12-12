@@ -124,8 +124,23 @@ window.addEventListener('resize', resize);
 let last = performance.now();
 const perf = { n: 0, ms: 0 };
 const FRAME_MS = 50; // ~20 kare/sn: piksel animasyon için yeterli, işlemciyi yormaz
+let frameRequest = null;
+let sceneReady = false;
+function syncSceneAnimation() {
+  if (!sceneReady || document.hidden || centerView !== 'office') {
+    if (frameRequest !== null) cancelAnimationFrame(frameRequest);
+    frameRequest = null;
+  } else if (frameRequest === null) {
+    last = performance.now();
+    frameRequest = requestAnimationFrame(frame);
+  }
+}
+
 function frame(now) {
-  if (document.hidden || now - last < FRAME_MS) { requestAnimationFrame(frame); return; }
+  frameRequest = null;
+  if (document.hidden || centerView !== 'office') return;
+  frameRequest = requestAnimationFrame(frame);
+  if (now - last < FRAME_MS) return;
   const dt = Math.min(150, now - last);
   last = now;
   const list = [...actors.values()];
@@ -145,7 +160,6 @@ function frame(now) {
   drawLabels(vctx, { actors: list.map(scene.labelActor), scale: geom.scale / geom.dpr, ox: geom.ox / geom.dpr, oy: geom.oy / geom.dpr, t, selectedKey, hoveredKey, chatter: withEventChatter(loungeChatter(office.agents, t), events) });
   vctx.restore();
   drawLive();
-  requestAnimationFrame(frame);
 }
 
 /** Kart başlığını duvar notuna sığacak kısa metne çevirir (biçim işaretleri, yollar, tırnaklar atılır). */
@@ -254,6 +268,7 @@ function setView(v) {
   $('reportsView').hidden = v !== 'reports';
   renderCenter();
   if (v === 'office') requestAnimationFrame(resize);
+  syncSceneAnimation();
 }
 for (const t of document.querySelectorAll('.tab')) t.onclick = () => setView(t.dataset.view);
 const KCOLS = [
@@ -1292,5 +1307,7 @@ for (const b of [...document.querySelectorAll('.tab'), ...$('rosterTabs').queryS
   }
   for (const a of actors.values()) a.look = lookFor(a.agent.key, pack);
   resize();
-  requestAnimationFrame(frame);
+  sceneReady = true;
+  syncSceneAnimation();
 })();
+document.addEventListener('visibilitychange', syncSceneAnimation);
